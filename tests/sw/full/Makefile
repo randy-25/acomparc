@@ -30,7 +30,7 @@ ISA ?= rv64imc_zicsr
 CVW_ROOT ?= $(HOME)/Documents/ACompArc/cvw
 CVW_COMMON ?= $(CVW_ROOT)/examples/C/common
 BLOCKS := 0 1 2 3 4 5 6 7
-BACKEND_SOURCES := $(if $(filter custom,$(BACKEND)),src/projection.c src/requantization.c,src/backends/scalar/projection.c src/backends/scalar/requantization.c)
+BACKEND_SOURCES := $(if $(filter custom,$(BACKEND)),src/projection.c src/legacy/xrequant_dma/requantization.c,src/backends/scalar/projection.c src/backends/scalar/requantization.c)
 LOCAL_SOURCES := src/model.c src/layernorm.c src/attention.c src/residual.c src/gelu.c \
     $(BACKEND_SOURCES) tests/full/test_allblocks.c $(foreach b,$(BLOCKS),src/blocks/block$(b).c)
 LOCAL_OBJECTS := $(addprefix $(BUILD_DIR)/,$(LOCAL_SOURCES:.c=.o))

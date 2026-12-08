@@ -19,7 +19,27 @@
 #ifndef PROFILE_CASE_COUNT
 #define PROFILE_CASE_COUNT 1
 #endif
-#if BUILD_CUSTOM_BACKEND
+#ifndef BUILD_XREQR
+#define BUILD_XREQR 0
+#endif
+#ifndef BUILD_SIGNATURE
+#define BUILD_SIGNATURE 0
+#endif
+#if BUILD_XREQR && !PROFILE_ONLY
+#include "requantization.h"
+#endif
+#if BUILD_SIGNATURE
+static inline int quiet_printf(const char *format, ...)
+{
+    (void)format;
+    return 0;
+}
+#define printf quiet_printf
+extern volatile uint64_t full_chain_counters[][2];
+#endif
+#ifdef BUILD_BACKEND_NAME
+#define BACKEND_NAME BUILD_BACKEND_NAME
+#elif BUILD_CUSTOM_BACKEND
 #define BACKEND_NAME "custom"
 #else
 #define BACKEND_NAME "scalar"
@@ -103,6 +123,25 @@ static int check_final(unsigned int c)
            check_i8(c,6,"chain scratch",scratch.data) || check_guards(c);
 }
 
+#if BUILD_XREQR && !PROFILE_ONLY
+static int check_packed_requantization(void)
+{
+    /* Offset both buffers to exercise their natural, narrower alignment. */
+    _Alignas(8) const int32_t data[] = {0, -9, 300, 5};
+    _Alignas(2) int8_t codes[] = {42, 42, 42, 42, 42};
+    requantize_i32_to_i8(NULL, codes + 1, 0, 3, 2, 1);
+    if (codes[1] != 42) return 1;
+    requantize_i32_to_i8(data + 1, codes + 1, 1, 3, 2, 1);
+    if (codes[0] != 42 || codes[1] != -6 || codes[2] != 42) return 1;
+    requantize_i32_to_i8(data + 1, codes + 1, 3, 3, 2, 1);
+    if (codes[0] != 42 || codes[1] != -6 || codes[2] != 127 ||
+        codes[3] != 5 || codes[4] != 42) return 1;
+    requantize_two_round_i32_to_i8(data + 1, codes + 1, 3, INT32_C(1) << 30, 1, -3);
+    return codes[0] != 42 || codes[1] != -5 || codes[2] != 72 ||
+           codes[3] != -1 || codes[4] != 42;
+}
+#endif
+
 #if PROFILE_ONLY
 #if !defined(__riscv) || !defined(__riscv_xlen) || __riscv_xlen != 64
 #error "Instruction profiling requires RV64; native validation uses PROFILE_ONLY=0"
@@ -114,17 +153,27 @@ static inline __attribute__((always_inline)) uint64_t read_minstret(void)
     return value;
 }
 
+static inline __attribute__((always_inline)) uint64_t read_mcycle(void)
+{
+    uint64_t value;
+    __asm__ volatile("csrr %0, mcycle" : "=r"(value) : : "memory");
+    return value;
+}
+
 static int check_counter(void)
 {
     uint64_t first,second,third;
     __asm__ volatile("csrr %0, minstret\n\tcsrr %1, minstret\n\t"
         ".rept 8\n\tnop\n\t.endr\n\tcsrr %2, minstret"
         : "=&r"(first),"=&r"(second),"=&r"(third) : : "memory");
+#if !BUILD_SIGNATURE
     printf("Counter sanity: adjacent=%" PRIu64 ", eight_nops=%" PRIu64 "\n",second-first,third-second);
+#endif
     return second-first!=UINT64_C(1) || third-second!=UINT64_C(9);
 }
 #endif
 
+#if !PROFILE_ONLY || !BUILD_SIGNATURE
 static int check_block_chain(unsigned int c,uint64_t *counts)
 {
     const int8_t *current=input.data;
@@ -145,8 +194,9 @@ static int check_block_chain(unsigned int c,uint64_t *counts)
     }
     return 0;
 }
+#endif
 
-#if PROFILE_ONLY
+#if PROFILE_ONLY && !BUILD_SIGNATURE
 typedef void (*Ln1)(const int8_t *,int8_t *,LayerNormI8Workspace *);
 typedef void (*Qkv)(const int8_t *,int8_t *,int8_t *,int8_t *,int32_t *);
 typedef void (*Attention)(const int8_t *,const int8_t *,const int8_t *,int8_t *,int32_t *,int32_t *);
@@ -192,18 +242,31 @@ int main(void)
 {
 #if PROFILE_ONLY
     if(check_counter()) {printf("FAIL: counter sanity\n");return 1;}
+#if !BUILD_SIGNATURE
     printf("PROFILE_HEADER,backend,case,block,region,raw_minstret\n");
+    printf("PROFILE_CYCLES_HEADER,backend,case,block,region,raw_mcycle\n");
+#endif
     for (unsigned int c=0;c<PROFILE_CASE_COUNT;++c) {
+#if !BUILD_SIGNATURE
         uint64_t block_counts[8],stage_counts[8][7];
+#endif
         reset_buffers(c);
+        const uint64_t cycles_before=read_mcycle();
         const uint64_t before=read_minstret();
         tinystories_blocks_forward(input.data,output.data,scratch.data,&workspace);
         const uint64_t after=read_minstret();
+        const uint64_t cycles_after=read_mcycle();
         const uint64_t chain_count=after-before;
         if(check_final(c)) return 1;
+#if BUILD_SIGNATURE
+        full_chain_counters[c][0]=chain_count;
+        full_chain_counters[c][1]=cycles_after-cycles_before;
+#else
         reset_buffers(c);if(check_block_chain(c,block_counts)) return 1;
         reset_buffers(c);if(check_stage_chain(c,stage_counts)) return 1;
         printf("PROFILE,%s,%u,-1,chain,%" PRIu64 "\n",BACKEND_NAME,c,chain_count);
+        printf("PROFILE_CYCLES,%s,%u,-1,chain,%" PRIu64 "\n",
+               BACKEND_NAME,c,cycles_after-cycles_before);
         uint64_t block_sum=0;
         for (unsigned int b=0;b<8;++b) {
             uint64_t stage_sum=0;block_sum+=block_counts[b];
@@ -215,9 +278,18 @@ int main(void)
             printf("PROFILE,%s,%u,%u,sum_stage_raw,%" PRIu64 "\n",BACKEND_NAME,c,b,stage_sum);
         }
         printf("PROFILE,%s,%u,-1,sum_block_raw,%" PRIu64 "\n",BACKEND_NAME,c,block_sum);
+#endif
     }
+#if !BUILD_SIGNATURE
     printf("PASS: backend=%s mode=profile cases=%u; all chain, block and stage outputs match\n",BACKEND_NAME,(unsigned int)PROFILE_CASE_COUNT);
+#endif
 #else
+#if BUILD_XREQR
+    if (check_packed_requantization()) {
+        printf("FAIL: XREQUANT packed lanes, scalar tail or guards\n");
+        return 1;
+    }
+#endif
     for (unsigned int c=0;c<FULL_CASE_COUNT;++c) {
         reset_buffers(c);tinystories_blocks_forward(input.data,output.data,scratch.data,&workspace);
         if(check_final(c)) return 1;
