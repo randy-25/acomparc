@@ -20,7 +20,8 @@ always_comb begin
         // mode 2: y = clamp8(round_shift(x*m, s) + zout)
         // mode 4: 
         // Round 1: r1 = round_shift(x * m, 31)
-        // Round 2: y = clamp8((round_away_shift(r1, s)) + zout)
+        // Round 2: r2 = round_away_shift(r1, s)
+        // finalization of mode 4: y = clamp8(r2 + zout)
         // input int32, so need sign extension
         3'd2, 3'd4: o_operand = $signed({{32{i_input[31]}}, i_input[31:0]});
 
