@@ -45,23 +45,38 @@ The XTILE Spike command uses the configuration from the recorded functional run,
 
 ## CV-Wally with Verilator
 
-The `riscv` target builds the same workload for Wally. Run the ELF with `wsim --sim verilator` to use Wally's full CPU testbench. This direct invocation avoids the compact trace that the Makefile's `rtl` target enables in profile mode. Each command below saves `wally.log` beside its ELF and prints `PASS` after the Wally self-check succeeds.
+The `riscv` target builds the ELF. The profiler then runs it on Wally with Verilator, verifies the output, and decodes the two counters from the same simulation. It uses the signature monitor to collect the counters without generating a compact trace.
+
+| Simulator | Output on success |
+| --- | --- |
+| CV-Wally + Verilator | `PASS`, `wally.log`, and the decoded `minstret` and `mcycle` values |
+
+Use the existing `wally_xreqr_profile.py` and adjust its path if needed. The profiler prints the log path when the simulation starts and installs its signature monitor in the Wally testbench if needed.
+
+```bash
+export WALLY_PROFILE="$HOME/Downloads/wally_xreqr_profile.py"
+```
 
 ### Scalar C
 
 ```bash
-make -C tests/sw/full -f Makefile.xreqr \
-    BACKEND=scalar MODE=profile PROFILE_CASES=1 REPORT=signature \
-    XTILE_DMA_CACHE_SYNC=0 riscv &&
 (
-    set -o pipefail
-    elf="$PWD/build/tests/full_xreqr/scalar/profile1/signature/test_allblocks.elf"
-    log="${elf%/*}/wally.log"
-    cd "$CVW_ROOT" && source ./setup.sh && cd sim &&
-        wsim rv64gc "$elf" --sim verilator 2>&1 | tee "$log" &&
-        grep -Fq -- "$elf succeeded." "$log" && printf 'PASS\n'
+    set -e -o pipefail
+    grep -Fq 'build/tests/full_xreqr/xtile-xreqr/profile1/signature/' "$WALLY_PROFILE"
+    grep -Fq 'dma-cache-sync/test_allblocks.elf' "$WALLY_PROFILE"
+
+    make -C tests/sw/full -f Makefile.xreqr \
+        BACKEND=scalar MODE=profile PROFILE_CASES=1 REPORT=signature \
+        XTILE_DMA_CACHE_SYNC=0 riscv
+
+    sed \
+        -e 's@build/tests/full_xreqr/xtile-xreqr/profile1/signature/@build/tests/full_xreqr/scalar/profile1/signature/@' \
+        -e 's@dma-cache-sync/test_allblocks\.elf@test_allblocks.elf@' \
+        "$WALLY_PROFILE" | python3 - --cvw "$CVW_ROOT"
 )
 ```
+
+This selects the scalar ELF for this invocation of the profiler.
 
 ### XTILE + register-based XREQUANT
 
@@ -71,14 +86,7 @@ Set `XTILE_DMA_CACHE_SYNC=1` for the cache-enabled Wally run. This enables the c
 make -C tests/sw/full -f Makefile.xreqr \
     BACKEND=xtile-xreqr MODE=profile PROFILE_CASES=1 REPORT=signature \
     XTILE_DMA_CACHE_SYNC=1 riscv &&
-(
-    set -o pipefail
-    elf="$PWD/build/tests/full_xreqr/xtile-xreqr/profile1/signature/dma-cache-sync/test_allblocks.elf"
-    log="${elf%/*}/wally.log"
-    cd "$CVW_ROOT" && source ./setup.sh && cd sim &&
-        wsim rv64gc "$elf" --sim verilator 2>&1 | tee "$log" &&
-        grep -Fq -- "$elf succeeded." "$log" && printf 'PASS\n'
-)
+    python3 "$WALLY_PROFILE" --cvw "$CVW_ROOT"
 ```
 
 ## Recorded runs
@@ -88,4 +96,4 @@ make -C tests/sw/full -f Makefile.xreqr \
 | `scalar` | Passed with 461,088,136 retired instructions | Full run pending. No measured scalar Wally cycle count. |
 | `xtile-xreqr` | Passed with 45,101,782 retired instructions, with DMA cache maintenance disabled | Passed with the data cache and DMA maintenance enabled. The profiling signature recorded 45,301,324 retired instructions and 62,380,071 cycles. |
 
-The recorded Wally counters came from `wally_xreqr_profile.py` using the cache-enabled ELF above. The direct `wsim` commands here check correctness and save the simulator log.
+The recorded Wally counters came from `wally_xreqr_profile.py` using the cache-enabled ELF above.
