@@ -1,6 +1,48 @@
 #include "projection.h"
 #include "xtile.h"
 
+#if defined(XTILE_DMA_CACHE_SYNC) && XTILE_DMA_CACHE_SYNC
+/* The rv64gc Wally configuration uses 512-bit data-cache blocks. */
+#define DMA_CACHE_BLOCK_BYTES 64u
+
+static inline uintptr_t cache_block_start(const void *buffer)
+{
+    return (uintptr_t)buffer & ~(uintptr_t)(DMA_CACHE_BLOCK_BYTES - 1u);
+}
+
+static inline void dma_fence(void)
+{
+    __asm__ volatile ("fence iorw, iorw" ::: "memory");
+}
+
+static void clean_dma_input(const void *buffer, size_t bytes)
+{
+    const uintptr_t end = (uintptr_t)buffer + bytes;
+    for (uintptr_t block = cache_block_start(buffer); block < end;
+         block += DMA_CACHE_BLOCK_BYTES) {
+        __asm__ volatile ("cbo.clean (%0)" :: "r"(block) : "memory");
+    }
+}
+
+static void flush_dma_output(const void *buffer, size_t bytes)
+{
+    const uintptr_t end = (uintptr_t)buffer + bytes;
+    for (uintptr_t block = cache_block_start(buffer); block < end;
+         block += DMA_CACHE_BLOCK_BYTES) {
+        __asm__ volatile ("cbo.flush (%0)" :: "r"(block) : "memory");
+    }
+}
+
+static void invalidate_dma_output(const void *buffer, size_t bytes)
+{
+    const uintptr_t end = (uintptr_t)buffer + bytes;
+    for (uintptr_t block = cache_block_start(buffer); block < end;
+         block += DMA_CACHE_BLOCK_BYTES) {
+        __asm__ volatile ("cbo.inval (%0)" :: "r"(block) : "memory");
+    }
+}
+#endif
+
 void projection_accumulate_i8(
     const int8_t *input,
     const int8_t *weights,
@@ -47,7 +89,22 @@ void projection_accumulate_i8(
     xtile_set_ab(input, weights);
     xtile_set_c(output);
     xtile_set_zp(input_zero_point, 0);
+#if defined(XTILE_DMA_CACHE_SYNC) && XTILE_DMA_CACHE_SYNC
+    const size_t output_bytes = token_count * output_features * sizeof(*output);
+    dma_fence();
+    clean_dma_input(input, token_count * input_features * sizeof(*input));
+    clean_dma_input(weights, output_features * input_features * sizeof(*weights));
+    /* Preserve dirty bytes on any partially shared output block before DMA. */
+    flush_dma_output(output, output_bytes);
+    dma_fence();
+#endif
     xtile_run();
+#if defined(XTILE_DMA_CACHE_SYNC) && XTILE_DMA_CACHE_SYNC
+    /* RUN completes after the DMA stores. Return ownership to the CPU. */
+    dma_fence();
+    invalidate_dma_output(output, output_bytes);
+    dma_fence();
+#endif
 
     /*
      * RUN excludes bias.
