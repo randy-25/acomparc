@@ -1,0 +1,19 @@
+// Add this block inside module testbench, immediately before its endmodule.
+// It applies only to this smoke-test ELF; other programs are unaffected.
+initial begin : xtile_run_smoke_watchdog
+    string xtile_watchdog_elf;
+    string xtile_watchdog_name;
+
+    xtile_watchdog_name = "test_xtile_run_1x1.elf";
+    if ($value$plusargs("ElfFile=%s", xtile_watchdog_elf)) begin
+        if (xtile_watchdog_elf.len() >= xtile_watchdog_name.len()) begin
+            if (xtile_watchdog_elf.substr(
+                    xtile_watchdog_elf.len() - xtile_watchdog_name.len(),
+                    xtile_watchdog_elf.len() - 1) == xtile_watchdog_name) begin
+                $display("XTILE run smoke watchdog: 20000 clock edges");
+                repeat (20000) @(posedge clk);
+                $fatal(1, "XTILE run smoke timeout: inspect start/stall/owner/AHB handshake");
+            end
+        end
+    end
+end

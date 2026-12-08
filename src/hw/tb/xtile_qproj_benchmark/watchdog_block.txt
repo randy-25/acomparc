@@ -1,0 +1,25 @@
+// Configurable version of the existing smoke-test watchdog.
+initial begin : xtile_run_smoke_watchdog
+    string xtile_watchdog_elf;
+    string xtile_watchdog_basename;
+    string xtile_watchdog_prefix;
+    logic [31:0] xtile_watchdog_limit;
+    xtile_watchdog_prefix = "test_xtile_run_";
+    if (!$value$plusargs("XTILE_MAX_CYCLES=%d", xtile_watchdog_limit))
+        xtile_watchdog_limit = 32'd20000;
+    if (xtile_watchdog_limit == 0) $fatal(1, "XTILE watchdog limit must be positive");
+    if ($value$plusargs("ElfFile=%s", xtile_watchdog_elf)) begin
+        xtile_watchdog_basename = xtile_watchdog_elf;
+        for (int index = 0; index < xtile_watchdog_elf.len(); index++) begin
+            if (xtile_watchdog_elf.getc(index) == 8'h2f)
+                xtile_watchdog_basename = xtile_watchdog_elf.substr(index + 1, xtile_watchdog_elf.len() - 1);
+        end
+        if (xtile_watchdog_basename.len() >= xtile_watchdog_prefix.len()) begin
+            if (xtile_watchdog_basename.substr(0, xtile_watchdog_prefix.len()-1) == xtile_watchdog_prefix) begin
+                $display("XTILE watchdog: %0d clock edges", xtile_watchdog_limit);
+                repeat (xtile_watchdog_limit) @(posedge clk);
+                $fatal(1, "XTILE timeout: inspect start/stall/owner/AHB handshake");
+            end
+        end
+    end
+end

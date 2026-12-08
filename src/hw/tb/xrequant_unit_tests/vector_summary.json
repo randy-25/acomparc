@@ -1,0 +1,25 @@
+{
+  "seed": "0x58524551",
+  "vectors": 4956,
+  "by_mode": {
+    "0": 882,
+    "1": 1053,
+    "2": 973,
+    "3": 980,
+    "4": 1053,
+    "5": 5,
+    "6": 5,
+    "7": 5
+  },
+  "by_outcome": {
+    "int32": 1536,
+    "sat_lo": 430,
+    "int8": 1954,
+    "sat_hi": 410,
+    "int32_range": 204,
+    "round_first": 31,
+    "multiply": 348,
+    "prepare": 43
+  },
+  "reference_self_checks": "PASS"
+}

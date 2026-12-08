@@ -1,0 +1,11 @@
+# Simulator builds and benchmark work directories
+obj_*/
+obj_dir/
+build/
+/xtile_qproj_benchmark/build_*/
+
+# Generated waveforms and Python bytecode
+*.fst
+*.vcd
+*.wdb
+__pycache__/

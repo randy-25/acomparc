@@ -1,0 +1,26 @@
+// REPLACE the prior xtile_run_smoke_watchdog block with this version.
+// Place inside module testbench, before its endmodule. Do not add a duplicate.
+// Covers test_xtile_run_*.elf, including the 1x1 and 8x8 CPU tests.
+initial begin : xtile_run_smoke_watchdog
+    string xtile_watchdog_elf;
+    string xtile_watchdog_basename;
+    string xtile_watchdog_prefix;
+
+    xtile_watchdog_prefix = "test_xtile_run_";
+    if ($value$plusargs("ElfFile=%s", xtile_watchdog_elf)) begin
+        xtile_watchdog_basename = xtile_watchdog_elf;
+        for (int index = 0; index < xtile_watchdog_elf.len(); index++) begin
+            if (xtile_watchdog_elf.getc(index) == 8'h2f)
+                xtile_watchdog_basename = xtile_watchdog_elf.substr(
+                    index + 1, xtile_watchdog_elf.len() - 1);
+        end
+        if (xtile_watchdog_basename.len() >= xtile_watchdog_prefix.len()) begin
+            if (xtile_watchdog_basename.substr(
+                    0, xtile_watchdog_prefix.len() - 1) == xtile_watchdog_prefix) begin
+                $display("XTILE run smoke watchdog: 20000 clock edges");
+                repeat (20000) @(posedge clk);
+                $fatal(1, "XTILE run smoke timeout: inspect start/stall/owner/AHB handshake");
+            end
+        end
+    end
+end

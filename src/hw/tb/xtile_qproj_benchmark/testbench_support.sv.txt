@@ -1,0 +1,140 @@
+// BEGIN XTILE QPROJ SUPPORT V1
+// Configurable version of the existing smoke-test watchdog.
+initial begin : xtile_run_smoke_watchdog
+    string xtile_watchdog_elf;
+    string xtile_watchdog_basename;
+    string xtile_watchdog_prefix;
+    logic [31:0] xtile_watchdog_limit;
+    xtile_watchdog_prefix = "test_xtile_run_";
+    if (!$value$plusargs("XTILE_MAX_CYCLES=%d", xtile_watchdog_limit))
+        xtile_watchdog_limit = 32'd20000;
+    if (xtile_watchdog_limit == 0) $fatal(1, "XTILE watchdog limit must be positive");
+    if ($value$plusargs("ElfFile=%s", xtile_watchdog_elf)) begin
+        xtile_watchdog_basename = xtile_watchdog_elf;
+        for (int index = 0; index < xtile_watchdog_elf.len(); index++) begin
+            if (xtile_watchdog_elf.getc(index) == 8'h2f)
+                xtile_watchdog_basename = xtile_watchdog_elf.substr(index + 1, xtile_watchdog_elf.len() - 1);
+        end
+        if (xtile_watchdog_basename.len() >= xtile_watchdog_prefix.len()) begin
+            if (xtile_watchdog_basename.substr(0, xtile_watchdog_prefix.len()-1) == xtile_watchdog_prefix) begin
+                $display("XTILE watchdog: %0d clock edges", xtile_watchdog_limit);
+                repeat (xtile_watchdog_limit) @(posedge clk);
+                $fatal(1, "XTILE timeout: inspect start/stall/owner/AHB handshake");
+            end
+        end
+    end
+end
+
+// Optional compact trace. Enabled only by +XTILE_COMPACT_TRACE=<path>.
+integer xtile_qproj_trace_fd = 0;
+string xtile_qproj_trace_filename;
+logic [63:0] xtile_qproj_trace_cycle = 64'd0;
+logic [1:0] xtile_qproj_trace_phase = 2'd0;
+logic xtile_qproj_trace_running = 1'b0;
+logic xtile_qproj_trace_pending = 1'b0;
+logic xtile_qproj_trace_seen_reset = 1'b0;
+logic xtile_qproj_trace_wb;
+logic xtile_qproj_trace_keep;
+logic xtile_qproj_trace_bad_hold;
+initial begin : xtile_qproj_compact_trace_init
+    if ($value$plusargs("XTILE_COMPACT_TRACE=%s", xtile_qproj_trace_filename)) begin
+        xtile_qproj_trace_fd = $fopen(xtile_qproj_trace_filename, "w");
+        if (xtile_qproj_trace_fd == 0) $fatal(1, "Cannot open XTILE compact trace");
+        $fdisplay(xtile_qproj_trace_fd, "# XTILE_COMPACT_TRACE_V1");
+        $fdisplay(xtile_qproj_trace_fd, "# fields cycle reset core.TrapM core.StallW core.FlushW core.StallM core.StallF core.StallD core.StallE core.InstrValidM core.PCM core.ieu.dp.RegWriteW core.ieu.dp.RdW core.ieu.dp.ResultW XTileStartM XTileBusy XTileDone XTileError XTileRunM r_xtile_a_base r_xtile_bt_base r_xtile_c_base r_xtile_ab_written r_xtile_c_written r_xtile_zp_written r_xtile_a_zp r_xtile_b_zp u_xtile.w_cfg_written u_xtile.u_cfg_reg.r_cfg_data u_xtile_ahb_arbiter.owner HADDR HTRANS HWRITE HSIZE HBURST HREADY HRESP HRDATA HWDATA HWSTRB u_xtile.w_dma_cmd_valid u_xtile.w_dma_cmd_ready u_xtile.w_dma_cmd_address u_xtile.w_dma_cmd_write u_xtile.w_dma_cmd_size u_xtile.w_dma_cmd_count u_xtile.w_dma_cmd_rows u_xtile.w_dma_cmd_buffer u_xtile.w_dma_cmd_row_stride u_xtile.w_xtile_arr_clear_acc u_xtile.w_c_buf_capture");
+    end
+end
+always @(posedge clk) begin : xtile_qproj_compact_trace_clock
+    if (xtile_qproj_trace_fd != 0) begin
+        if (reset === 1'b1) begin
+            xtile_qproj_trace_seen_reset = 1'b1;
+            xtile_qproj_trace_pending = 1'b0;
+            xtile_qproj_trace_running = 1'b0;
+            xtile_qproj_trace_phase = 2'd0;
+            // Keep absolute clock numbers increasing across any later reset.
+            if (xtile_qproj_trace_cycle != 0) $fatal(1, "Reset during XTILE benchmark trace");
+        end else if ((reset === 1'b0) && xtile_qproj_trace_seen_reset) begin
+            xtile_qproj_trace_cycle = xtile_qproj_trace_cycle + 64'd1;
+            xtile_qproj_trace_wb = dut.core.ieu.dp.RegWriteW && !dut.core.StallW && !dut.core.FlushW;
+            xtile_qproj_trace_bad_hold = (xtile_qproj_trace_running || dut.XTileStartM) &&
+                !(dut.core.StallF && dut.core.StallD && dut.core.StallE && dut.core.StallM &&
+                  dut.XTileRunM && dut.core.InstrValidM);
+            xtile_qproj_trace_keep =
+                (dut.HREADY && (dut.HTRANS[1] || xtile_qproj_trace_pending)) ||
+                dut.XTileStartM || dut.XTileDone || dut.XTileError || dut.core.TrapM ||
+                (dut.u_xtile.w_dma_cmd_valid && dut.u_xtile.w_dma_cmd_ready) ||
+                dut.u_xtile.w_xtile_arr_clear_acc || dut.u_xtile.w_c_buf_capture ||
+                (xtile_qproj_trace_wb && ((dut.core.ieu.dp.RdW == 5'd27) || (xtile_qproj_trace_phase >= 2'd2))) ||
+                xtile_qproj_trace_bad_hold;
+            if (xtile_qproj_trace_keep) begin
+                $fdisplay(xtile_qproj_trace_fd, "%0d %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h",
+                    xtile_qproj_trace_cycle,
+                    dut.reset,
+                    dut.core.TrapM,
+                    dut.core.StallW,
+                    dut.core.FlushW,
+                    dut.core.StallM,
+                    dut.core.StallF,
+                    dut.core.StallD,
+                    dut.core.StallE,
+                    dut.core.InstrValidM,
+                    dut.core.PCM,
+                    dut.core.ieu.dp.RegWriteW,
+                    dut.core.ieu.dp.RdW,
+                    dut.core.ieu.dp.ResultW,
+                    dut.XTileStartM,
+                    dut.XTileBusy,
+                    dut.XTileDone,
+                    dut.XTileError,
+                    dut.XTileRunM,
+                    dut.r_xtile_a_base,
+                    dut.r_xtile_bt_base,
+                    dut.r_xtile_c_base,
+                    dut.r_xtile_ab_written,
+                    dut.r_xtile_c_written,
+                    dut.r_xtile_zp_written,
+                    dut.r_xtile_a_zp,
+                    dut.r_xtile_b_zp,
+                    dut.u_xtile.w_cfg_written,
+                    dut.u_xtile.u_cfg_reg.r_cfg_data,
+                    dut.u_xtile_ahb_arbiter.owner,
+                    dut.HADDR,
+                    dut.HTRANS,
+                    dut.HWRITE,
+                    dut.HSIZE,
+                    dut.HBURST,
+                    dut.HREADY,
+                    dut.HRESP,
+                    dut.HRDATA,
+                    dut.HWDATA,
+                    dut.HWSTRB,
+                    dut.u_xtile.w_dma_cmd_valid,
+                    dut.u_xtile.w_dma_cmd_ready,
+                    dut.u_xtile.w_dma_cmd_address,
+                    dut.u_xtile.w_dma_cmd_write,
+                    dut.u_xtile.w_dma_cmd_size,
+                    dut.u_xtile.w_dma_cmd_count,
+                    dut.u_xtile.w_dma_cmd_rows,
+                    dut.u_xtile.w_dma_cmd_buffer,
+                    dut.u_xtile.w_dma_cmd_row_stride,
+                    dut.u_xtile.w_xtile_arr_clear_acc,
+                    dut.u_xtile.w_c_buf_capture);
+            end
+            if (xtile_qproj_trace_bad_hold) begin
+                $fflush(xtile_qproj_trace_fd);
+                $fatal(1, "CPU released a stage while XTILE RUN was pending");
+            end
+            if (xtile_qproj_trace_wb && dut.core.ieu.dp.RdW == 5'd27) begin
+                if (dut.core.ieu.dp.ResultW == 2) xtile_qproj_trace_phase = 2'd2;
+                if (dut.core.ieu.dp.ResultW == 3) xtile_qproj_trace_phase = 2'd3;
+            end
+            if (dut.HREADY) xtile_qproj_trace_pending = dut.HTRANS[1];
+            if (dut.XTileStartM) xtile_qproj_trace_running = 1'b1;
+            if (dut.XTileDone) xtile_qproj_trace_running = 1'b0;
+        end
+    end
+end
+final begin : xtile_qproj_compact_trace_close
+    if (xtile_qproj_trace_fd != 0) $fclose(xtile_qproj_trace_fd);
+end
+// END XTILE QPROJ SUPPORT V1

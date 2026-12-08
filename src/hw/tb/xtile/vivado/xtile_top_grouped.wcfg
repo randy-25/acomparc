@@ -1,0 +1,1017 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<wave_config>
+   <wave_state />
+   <db_ref_list>
+      <db_ref path="tb_xtile_top_behav.wdb" id="1">
+         <top_modules>
+            <top_module name="tb_xtile_top" />
+            <top_module name="glbl" />
+         </top_modules>
+      </db_ref>
+   </db_ref_list>
+   <zoom_setting>
+      <ZoomStartTime time="0ns" />
+      <ZoomEndTime time="5000ns" />
+      <Cursor1Time time="0ns" />
+   </zoom_setting>
+   <column_width_setting>
+      <NameColumnWidth column_width="340" />
+      <ValueColumnWidth column_width="150" />
+   </column_width_setting>
+   <WVObjectSize size="19" />
+   <wvobject type="group" fp_name="group0">
+      <obj_property name="label">01 Clock and reset</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <obj_property name="isExpanded" />
+      <wvobject type="logic" fp_name="/tb_xtile_top/clk">
+         <obj_property name="ElementShortName">clk</obj_property>
+         <obj_property name="ObjectShortName">clk</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/rst_n">
+         <obj_property name="ElementShortName">rst_n</obj_property>
+         <obj_property name="ObjectShortName">rst_n</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject type="group" fp_name="group1">
+      <obj_property name="label">02 Test case and progress</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <obj_property name="isExpanded" />
+      <wvobject type="array" fp_name="/tb_xtile_top/tests">
+         <obj_property name="ElementShortName">tests</obj_property>
+         <obj_property name="ObjectShortName">tests</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/checking">
+         <obj_property name="ElementShortName">checking</obj_property>
+         <obj_property name="ObjectShortName">checking</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/classic_matrix">
+         <obj_property name="ElementShortName">classic_matrix</obj_property>
+         <obj_property name="ObjectShortName">classic_matrix</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/extreme_values">
+         <obj_property name="ElementShortName">extreme_values</obj_property>
+         <obj_property name="ObjectShortName">extreme_values</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/case_m">
+         <obj_property name="ElementShortName">case_m</obj_property>
+         <obj_property name="ObjectShortName">case_m</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/case_n">
+         <obj_property name="ElementShortName">case_n</obj_property>
+         <obj_property name="ObjectShortName">case_n</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/case_k">
+         <obj_property name="ElementShortName">case_k</obj_property>
+         <obj_property name="ObjectShortName">case_k</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/case_at">
+         <obj_property name="ElementShortName">case_at</obj_property>
+         <obj_property name="ObjectShortName">case_at</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/case_bt">
+         <obj_property name="ElementShortName">case_bt</obj_property>
+         <obj_property name="ObjectShortName">case_bt</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/a_bytes">
+         <obj_property name="ElementShortName">a_bytes</obj_property>
+         <obj_property name="ObjectShortName">a_bytes</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/bt_bytes">
+         <obj_property name="ElementShortName">bt_bytes</obj_property>
+         <obj_property name="ObjectShortName">bt_bytes</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/c_bytes">
+         <obj_property name="ElementShortName">c_bytes</obj_property>
+         <obj_property name="ObjectShortName">c_bytes</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject type="group" fp_name="group2">
+      <obj_property name="label">03 CPU command and configuration</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <obj_property name="isExpanded" />
+      <wvobject type="logic" fp_name="/tb_xtile_top/i_cfg_we">
+         <obj_property name="ElementShortName">i_cfg_we</obj_property>
+         <obj_property name="ObjectShortName">i_cfg_we</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/i_cfg_data_in">
+         <obj_property name="ElementShortName">i_cfg_data_in</obj_property>
+         <obj_property name="ObjectShortName">i_cfg_data_in</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/i_start">
+         <obj_property name="ElementShortName">i_start</obj_property>
+         <obj_property name="ObjectShortName">i_start</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/i_a_base">
+         <obj_property name="ElementShortName">i_a_base</obj_property>
+         <obj_property name="ObjectShortName">i_a_base</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/i_bt_base">
+         <obj_property name="ElementShortName">i_bt_base</obj_property>
+         <obj_property name="ObjectShortName">i_bt_base</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/i_c_base">
+         <obj_property name="ElementShortName">i_c_base</obj_property>
+         <obj_property name="ObjectShortName">i_c_base</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/o_busy">
+         <obj_property name="ElementShortName">o_busy</obj_property>
+         <obj_property name="ObjectShortName">o_busy</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/o_done">
+         <obj_property name="ElementShortName">o_done</obj_property>
+         <obj_property name="ObjectShortName">o_done</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/o_error">
+         <obj_property name="ElementShortName">o_error</obj_property>
+         <obj_property name="ObjectShortName">o_error</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject type="group" fp_name="group3">
+      <obj_property name="label">04 Decoded configuration</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_cfg_written">
+         <obj_property name="ElementShortName">w_cfg_written</obj_property>
+         <obj_property name="ObjectShortName">w_cfg_written</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_cfg_a_type">
+         <obj_property name="ElementShortName">w_cfg_a_type</obj_property>
+         <obj_property name="ObjectShortName">w_cfg_a_type</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_cfg_b_type">
+         <obj_property name="ElementShortName">w_cfg_b_type</obj_property>
+         <obj_property name="ObjectShortName">w_cfg_b_type</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_cfg_tile_rows">
+         <obj_property name="ElementShortName">w_cfg_tile_rows</obj_property>
+         <obj_property name="ObjectShortName">w_cfg_tile_rows</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_cfg_tile_columns">
+         <obj_property name="ElementShortName">w_cfg_tile_columns</obj_property>
+         <obj_property name="ObjectShortName">w_cfg_tile_columns</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_cfg_m">
+         <obj_property name="ElementShortName">w_cfg_m</obj_property>
+         <obj_property name="ObjectShortName">w_cfg_m</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_cfg_n">
+         <obj_property name="ElementShortName">w_cfg_n</obj_property>
+         <obj_property name="ObjectShortName">w_cfg_n</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_cfg_k">
+         <obj_property name="ElementShortName">w_cfg_k</obj_property>
+         <obj_property name="ObjectShortName">w_cfg_k</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject type="group" fp_name="group4">
+      <obj_property name="label">05 Controller FSM and tile counters</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_controller/r_state">
+         <obj_property name="ElementShortName">r_state</obj_property>
+         <obj_property name="ObjectShortName">r_state</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_controller/w_state">
+         <obj_property name="ElementShortName">w_state</obj_property>
+         <obj_property name="ObjectShortName">w_state</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_controller/w_start_accept">
+         <obj_property name="ElementShortName">w_start_accept</obj_property>
+         <obj_property name="ObjectShortName">w_start_accept</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_controller/r_tile_row_start">
+         <obj_property name="ElementShortName">r_tile_row_start</obj_property>
+         <obj_property name="ObjectShortName">r_tile_row_start</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_controller/r_tile_column_start">
+         <obj_property name="ElementShortName">r_tile_column_start</obj_property>
+         <obj_property name="ObjectShortName">r_tile_column_start</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_controller/r_k_start">
+         <obj_property name="ElementShortName">r_k_start</obj_property>
+         <obj_property name="ObjectShortName">r_k_start</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_controller/r_active_rows">
+         <obj_property name="ElementShortName">r_active_rows</obj_property>
+         <obj_property name="ObjectShortName">r_active_rows</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_controller/r_active_columns">
+         <obj_property name="ElementShortName">r_active_columns</obj_property>
+         <obj_property name="ObjectShortName">r_active_columns</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_controller/r_chunk_depth">
+         <obj_property name="ElementShortName">r_chunk_depth</obj_property>
+         <obj_property name="ObjectShortName">r_chunk_depth</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_controller/r_feed_cycle">
+         <obj_property name="ElementShortName">r_feed_cycle</obj_property>
+         <obj_property name="ObjectShortName">r_feed_cycle</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_controller/w_feed_cycles">
+         <obj_property name="ElementShortName">w_feed_cycles</obj_property>
+         <obj_property name="ObjectShortName">w_feed_cycles</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_controller/w_feed_last">
+         <obj_property name="ElementShortName">w_feed_last</obj_property>
+         <obj_property name="ObjectShortName">w_feed_last</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_controller/r_drain_cycle">
+         <obj_property name="ElementShortName">r_drain_cycle</obj_property>
+         <obj_property name="ObjectShortName">r_drain_cycle</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_controller/w_drain_cycles">
+         <obj_property name="ElementShortName">w_drain_cycles</obj_property>
+         <obj_property name="ObjectShortName">w_drain_cycles</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_controller/w_drain_last">
+         <obj_property name="ElementShortName">w_drain_last</obj_property>
+         <obj_property name="ObjectShortName">w_drain_last</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_controller/w_more_k">
+         <obj_property name="ElementShortName">w_more_k</obj_property>
+         <obj_property name="ObjectShortName">w_more_k</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_controller/w_more_tile_rows">
+         <obj_property name="ElementShortName">w_more_tile_rows</obj_property>
+         <obj_property name="ObjectShortName">w_more_tile_rows</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_controller/w_more_tile_columns">
+         <obj_property name="ElementShortName">w_more_tile_columns</obj_property>
+         <obj_property name="ObjectShortName">w_more_tile_columns</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_controller/w_cfg_shape_ok">
+         <obj_property name="ElementShortName">w_cfg_shape_ok</obj_property>
+         <obj_property name="ObjectShortName">w_cfg_shape_ok</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_controller/w_cfg_mode_ok">
+         <obj_property name="ElementShortName">w_cfg_mode_ok</obj_property>
+         <obj_property name="ObjectShortName">w_cfg_mode_ok</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_controller/w_cfg_alignment_ok">
+         <obj_property name="ElementShortName">w_cfg_alignment_ok</obj_property>
+         <obj_property name="ObjectShortName">w_cfg_alignment_ok</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_controller/w_cfg_buffer_ok">
+         <obj_property name="ElementShortName">w_cfg_buffer_ok</obj_property>
+         <obj_property name="ObjectShortName">w_cfg_buffer_ok</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_controller/w_cfg_limits_ok">
+         <obj_property name="ElementShortName">w_cfg_limits_ok</obj_property>
+         <obj_property name="ObjectShortName">w_cfg_limits_ok</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject type="group" fp_name="group5">
+      <obj_property name="label">06 Controller to DMA commands</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_dma_cmd_valid">
+         <obj_property name="ElementShortName">w_dma_cmd_valid</obj_property>
+         <obj_property name="ObjectShortName">w_dma_cmd_valid</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_dma_cmd_ready">
+         <obj_property name="ElementShortName">w_dma_cmd_ready</obj_property>
+         <obj_property name="ObjectShortName">w_dma_cmd_ready</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_dma_cmd_address">
+         <obj_property name="ElementShortName">w_dma_cmd_address</obj_property>
+         <obj_property name="ObjectShortName">w_dma_cmd_address</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_dma_cmd_write">
+         <obj_property name="ElementShortName">w_dma_cmd_write</obj_property>
+         <obj_property name="ObjectShortName">w_dma_cmd_write</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_dma_cmd_size">
+         <obj_property name="ElementShortName">w_dma_cmd_size</obj_property>
+         <obj_property name="ObjectShortName">w_dma_cmd_size</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_dma_cmd_count">
+         <obj_property name="ElementShortName">w_dma_cmd_count</obj_property>
+         <obj_property name="ObjectShortName">w_dma_cmd_count</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_dma_cmd_rows">
+         <obj_property name="ElementShortName">w_dma_cmd_rows</obj_property>
+         <obj_property name="ObjectShortName">w_dma_cmd_rows</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_dma_cmd_buffer">
+         <obj_property name="ElementShortName">w_dma_cmd_buffer</obj_property>
+         <obj_property name="ObjectShortName">w_dma_cmd_buffer</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_dma_cmd_row_stride">
+         <obj_property name="ElementShortName">w_dma_cmd_row_stride</obj_property>
+         <obj_property name="ObjectShortName">w_dma_cmd_row_stride</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_dma_busy">
+         <obj_property name="ElementShortName">w_dma_busy</obj_property>
+         <obj_property name="ObjectShortName">w_dma_busy</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_dma_done">
+         <obj_property name="ElementShortName">w_dma_done</obj_property>
+         <obj_property name="ObjectShortName">w_dma_done</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_dma_error">
+         <obj_property name="ElementShortName">w_dma_error</obj_property>
+         <obj_property name="ObjectShortName">w_dma_error</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject type="group" fp_name="group6">
+      <obj_property name="label">07 DMA FSM and transfer datapath</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_dma/r_state">
+         <obj_property name="ElementShortName">r_state</obj_property>
+         <obj_property name="ObjectShortName">r_state</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_dma/w_state">
+         <obj_property name="ElementShortName">w_state</obj_property>
+         <obj_property name="ObjectShortName">w_state</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_dma/r_address">
+         <obj_property name="ElementShortName">r_address</obj_property>
+         <obj_property name="ObjectShortName">r_address</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_dma/r_row_address">
+         <obj_property name="ElementShortName">r_row_address</obj_property>
+         <obj_property name="ObjectShortName">r_row_address</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_dma/r_rows_left">
+         <obj_property name="ElementShortName">r_rows_left</obj_property>
+         <obj_property name="ObjectShortName">r_rows_left</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_dma/r_transfers_left">
+         <obj_property name="ElementShortName">r_transfers_left</obj_property>
+         <obj_property name="ObjectShortName">r_transfers_left</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_dma/r_buffer_offset">
+         <obj_property name="ElementShortName">r_buffer_offset</obj_property>
+         <obj_property name="ObjectShortName">r_buffer_offset</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_dma/w_byte_lane">
+         <obj_property name="ElementShortName">w_byte_lane</obj_property>
+         <obj_property name="ObjectShortName">w_byte_lane</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_dma/w_transfer_bytes">
+         <obj_property name="ElementShortName">w_transfer_bytes</obj_property>
+         <obj_property name="ObjectShortName">w_transfer_bytes</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_dma/w_address_accept">
+         <obj_property name="ElementShortName">w_address_accept</obj_property>
+         <obj_property name="ObjectShortName">w_address_accept</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_dma/w_data_complete">
+         <obj_property name="ElementShortName">w_data_complete</obj_property>
+         <obj_property name="ObjectShortName">w_data_complete</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_dma/w_read_capture">
+         <obj_property name="ElementShortName">w_read_capture</obj_property>
+         <obj_property name="ObjectShortName">w_read_capture</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_dma/w_read_accept">
+         <obj_property name="ElementShortName">w_read_accept</obj_property>
+         <obj_property name="ObjectShortName">w_read_accept</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_dma/w_write_accept">
+         <obj_property name="ElementShortName">w_write_accept</obj_property>
+         <obj_property name="ObjectShortName">w_write_accept</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_dma/w_last_transfer">
+         <obj_property name="ElementShortName">w_last_transfer</obj_property>
+         <obj_property name="ObjectShortName">w_last_transfer</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_dma/r_read_data">
+         <obj_property name="ElementShortName">r_read_data</obj_property>
+         <obj_property name="ObjectShortName">r_read_data</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_dma/r_write_data">
+         <obj_property name="ElementShortName">r_write_data</obj_property>
+         <obj_property name="ObjectShortName">r_write_data</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject type="group" fp_name="group7">
+      <obj_property name="label">08 DMA buffer interface</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_dma_buffer_select">
+         <obj_property name="ElementShortName">w_dma_buffer_select</obj_property>
+         <obj_property name="ObjectShortName">w_dma_buffer_select</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_dma_buffer_offset">
+         <obj_property name="ElementShortName">w_dma_buffer_offset</obj_property>
+         <obj_property name="ObjectShortName">w_dma_buffer_offset</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_dma_buffer_size">
+         <obj_property name="ElementShortName">w_dma_buffer_size</obj_property>
+         <obj_property name="ObjectShortName">w_dma_buffer_size</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_dma_read_valid">
+         <obj_property name="ElementShortName">w_dma_read_valid</obj_property>
+         <obj_property name="ObjectShortName">w_dma_read_valid</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_dma_read_ready">
+         <obj_property name="ElementShortName">w_dma_read_ready</obj_property>
+         <obj_property name="ObjectShortName">w_dma_read_ready</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_dma_read_data">
+         <obj_property name="ElementShortName">w_dma_read_data</obj_property>
+         <obj_property name="ObjectShortName">w_dma_read_data</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_dma_write_valid">
+         <obj_property name="ElementShortName">w_dma_write_valid</obj_property>
+         <obj_property name="ObjectShortName">w_dma_write_valid</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_dma_write_ready">
+         <obj_property name="ElementShortName">w_dma_write_ready</obj_property>
+         <obj_property name="ObjectShortName">w_dma_write_ready</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_dma_write_data">
+         <obj_property name="ElementShortName">w_dma_write_data</obj_property>
+         <obj_property name="ObjectShortName">w_dma_write_data</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject type="group" fp_name="group8">
+      <obj_property name="label">09 A buffer and array left boundary</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_a_buf_load_valid">
+         <obj_property name="ElementShortName">w_a_buf_load_valid</obj_property>
+         <obj_property name="ObjectShortName">w_a_buf_load_valid</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_a_buf_load_ready">
+         <obj_property name="ElementShortName">w_a_buf_load_ready</obj_property>
+         <obj_property name="ObjectShortName">w_a_buf_load_ready</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_a_buf_operand_type">
+         <obj_property name="ElementShortName">w_a_buf_operand_type</obj_property>
+         <obj_property name="ObjectShortName">w_a_buf_operand_type</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_a_buf_lane_enable">
+         <obj_property name="ElementShortName">w_a_buf_lane_enable</obj_property>
+         <obj_property name="ObjectShortName">w_a_buf_lane_enable</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_a_buf_lane_offset">
+         <obj_property name="ElementShortName">w_a_buf_lane_offset</obj_property>
+         <obj_property name="ObjectShortName">w_a_buf_lane_offset</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_a_left">
+         <obj_property name="ElementShortName">w_a_left</obj_property>
+         <obj_property name="ObjectShortName">w_a_left</obj_property>
+         <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_a_left_valid">
+         <obj_property name="ElementShortName">w_a_left_valid</obj_property>
+         <obj_property name="ObjectShortName">w_a_left_valid</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject type="group" fp_name="group9">
+      <obj_property name="label">10 BT buffer and array top boundary</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_bt_buf_load_valid">
+         <obj_property name="ElementShortName">w_bt_buf_load_valid</obj_property>
+         <obj_property name="ObjectShortName">w_bt_buf_load_valid</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_bt_buf_load_ready">
+         <obj_property name="ElementShortName">w_bt_buf_load_ready</obj_property>
+         <obj_property name="ObjectShortName">w_bt_buf_load_ready</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_bt_buf_operand_type">
+         <obj_property name="ElementShortName">w_bt_buf_operand_type</obj_property>
+         <obj_property name="ObjectShortName">w_bt_buf_operand_type</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_bt_buf_lane_enable">
+         <obj_property name="ElementShortName">w_bt_buf_lane_enable</obj_property>
+         <obj_property name="ObjectShortName">w_bt_buf_lane_enable</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_bt_buf_lane_offset">
+         <obj_property name="ElementShortName">w_bt_buf_lane_offset</obj_property>
+         <obj_property name="ObjectShortName">w_bt_buf_lane_offset</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_b_top">
+         <obj_property name="ElementShortName">w_b_top</obj_property>
+         <obj_property name="ObjectShortName">w_b_top</obj_property>
+         <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_b_top_valid">
+         <obj_property name="ElementShortName">w_b_top_valid</obj_property>
+         <obj_property name="ObjectShortName">w_b_top_valid</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject type="group" fp_name="group10">
+      <obj_property name="label">11 Array accumulators and C capture</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_xtile_arr_clear_acc">
+         <obj_property name="ElementShortName">w_xtile_arr_clear_acc</obj_property>
+         <obj_property name="ObjectShortName">w_xtile_arr_clear_acc</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_xtile_arr_c_out">
+         <obj_property name="ElementShortName">w_xtile_arr_c_out</obj_property>
+         <obj_property name="ObjectShortName">w_xtile_arr_c_out</obj_property>
+         <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_c_buf_capture">
+         <obj_property name="ElementShortName">w_c_buf_capture</obj_property>
+         <obj_property name="ObjectShortName">w_c_buf_capture</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_c_buf_tile_rows">
+         <obj_property name="ElementShortName">w_c_buf_tile_rows</obj_property>
+         <obj_property name="ObjectShortName">w_c_buf_tile_rows</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_c_buf_tile_columns">
+         <obj_property name="ElementShortName">w_c_buf_tile_columns</obj_property>
+         <obj_property name="ObjectShortName">w_c_buf_tile_columns</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_c_buf_output_type">
+         <obj_property name="ElementShortName">w_c_buf_output_type</obj_property>
+         <obj_property name="ObjectShortName">w_c_buf_output_type</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_c_buf_selected">
+         <obj_property name="ElementShortName">w_c_buf_selected</obj_property>
+         <obj_property name="ObjectShortName">w_c_buf_selected</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_c_buf_write_valid">
+         <obj_property name="ElementShortName">w_c_buf_write_valid</obj_property>
+         <obj_property name="ObjectShortName">w_c_buf_write_valid</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/w_c_buf_write_ready">
+         <obj_property name="ElementShortName">w_c_buf_write_ready</obj_property>
+         <obj_property name="ObjectShortName">w_c_buf_write_ready</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/w_c_buf_write_data">
+         <obj_property name="ElementShortName">w_c_buf_write_data</obj_property>
+         <obj_property name="ObjectShortName">w_c_buf_write_data</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject type="group" fp_name="group11">
+      <obj_property name="label">12 C buffer snapshot</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_c_buffer/i_capture">
+         <obj_property name="ElementShortName">i_capture</obj_property>
+         <obj_property name="ObjectShortName">i_capture</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_c_buffer/i_tile_rows">
+         <obj_property name="ElementShortName">i_tile_rows</obj_property>
+         <obj_property name="ObjectShortName">i_tile_rows</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_c_buffer/i_tile_columns">
+         <obj_property name="ElementShortName">i_tile_columns</obj_property>
+         <obj_property name="ObjectShortName">i_tile_columns</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_c_buffer/i_output_type">
+         <obj_property name="ElementShortName">i_output_type</obj_property>
+         <obj_property name="ObjectShortName">i_output_type</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_c_buffer/w_capture_ok">
+         <obj_property name="ElementShortName">w_capture_ok</obj_property>
+         <obj_property name="ObjectShortName">w_capture_ok</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_c_buffer/w_capture_bytes">
+         <obj_property name="ElementShortName">w_capture_bytes</obj_property>
+         <obj_property name="ObjectShortName">w_capture_bytes</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_c_buffer/w_element_index">
+         <obj_property name="ElementShortName">w_element_index</obj_property>
+         <obj_property name="ObjectShortName">w_element_index</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_c_buffer/w_read_row">
+         <obj_property name="ElementShortName">w_read_row</obj_property>
+         <obj_property name="ObjectShortName">w_read_row</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_c_buffer/w_read_column">
+         <obj_property name="ElementShortName">w_read_column</obj_property>
+         <obj_property name="ObjectShortName">w_read_column</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_c_buffer/r_c_data">
+         <obj_property name="ElementShortName">r_c_data</obj_property>
+         <obj_property name="ObjectShortName">r_c_data</obj_property>
+         <obj_property name="Radix">SIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_c_buffer/o_write_valid">
+         <obj_property name="ElementShortName">o_write_valid</obj_property>
+         <obj_property name="ObjectShortName">o_write_valid</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dut/u_c_buffer/i_write_ready">
+         <obj_property name="ElementShortName">i_write_ready</obj_property>
+         <obj_property name="ObjectShortName">i_write_ready</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dut/u_c_buffer/o_write_data">
+         <obj_property name="ElementShortName">o_write_data</obj_property>
+         <obj_property name="ObjectShortName">o_write_data</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject type="group" fp_name="group12">
+      <obj_property name="label">13 DMA AHB request and response</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject type="array" fp_name="/tb_xtile_top/dma_HADDR">
+         <obj_property name="ElementShortName">dma_HADDR</obj_property>
+         <obj_property name="ObjectShortName">dma_HADDR</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dma_HTRANS">
+         <obj_property name="ElementShortName">dma_HTRANS</obj_property>
+         <obj_property name="ObjectShortName">dma_HTRANS</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dma_HWRITE">
+         <obj_property name="ElementShortName">dma_HWRITE</obj_property>
+         <obj_property name="ObjectShortName">dma_HWRITE</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dma_HSIZE">
+         <obj_property name="ElementShortName">dma_HSIZE</obj_property>
+         <obj_property name="ObjectShortName">dma_HSIZE</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dma_HBURST">
+         <obj_property name="ElementShortName">dma_HBURST</obj_property>
+         <obj_property name="ObjectShortName">dma_HBURST</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dma_HPROT">
+         <obj_property name="ElementShortName">dma_HPROT</obj_property>
+         <obj_property name="ObjectShortName">dma_HPROT</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dma_HMASTLOCK">
+         <obj_property name="ElementShortName">dma_HMASTLOCK</obj_property>
+         <obj_property name="ObjectShortName">dma_HMASTLOCK</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dma_HWDATA">
+         <obj_property name="ElementShortName">dma_HWDATA</obj_property>
+         <obj_property name="ObjectShortName">dma_HWDATA</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dma_HWSTRB">
+         <obj_property name="ElementShortName">dma_HWSTRB</obj_property>
+         <obj_property name="ObjectShortName">dma_HWSTRB</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dma_HRDATA">
+         <obj_property name="ElementShortName">dma_HRDATA</obj_property>
+         <obj_property name="ObjectShortName">dma_HRDATA</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dma_HREADY">
+         <obj_property name="ElementShortName">dma_HREADY</obj_property>
+         <obj_property name="ObjectShortName">dma_HREADY</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/dma_HRESP">
+         <obj_property name="ElementShortName">dma_HRESP</obj_property>
+         <obj_property name="ObjectShortName">dma_HRESP</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject type="group" fp_name="group13">
+      <obj_property name="label">14 Arbiter ownership</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject type="logic" fp_name="/tb_xtile_top/arbiter/owner">
+         <obj_property name="ElementShortName">owner</obj_property>
+         <obj_property name="ObjectShortName">owner</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/arbiter/r_owner">
+         <obj_property name="ElementShortName">r_owner</obj_property>
+         <obj_property name="ObjectShortName">r_owner</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/arbiter/w_owner">
+         <obj_property name="ElementShortName">w_owner</obj_property>
+         <obj_property name="ObjectShortName">w_owner</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/arbiter/data_pending">
+         <obj_property name="ElementShortName">data_pending</obj_property>
+         <obj_property name="ObjectShortName">data_pending</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject type="group" fp_name="group14">
+      <obj_property name="label">15 CPU side of arbiter</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject type="array" fp_name="/tb_xtile_top/cpu_HADDR">
+         <obj_property name="ElementShortName">cpu_HADDR</obj_property>
+         <obj_property name="ObjectShortName">cpu_HADDR</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/cpu_HTRANS">
+         <obj_property name="ElementShortName">cpu_HTRANS</obj_property>
+         <obj_property name="ObjectShortName">cpu_HTRANS</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/cpu_HWRITE">
+         <obj_property name="ElementShortName">cpu_HWRITE</obj_property>
+         <obj_property name="ObjectShortName">cpu_HWRITE</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/cpu_HSIZE">
+         <obj_property name="ElementShortName">cpu_HSIZE</obj_property>
+         <obj_property name="ObjectShortName">cpu_HSIZE</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/cpu_HWDATA">
+         <obj_property name="ElementShortName">cpu_HWDATA</obj_property>
+         <obj_property name="ObjectShortName">cpu_HWDATA</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/cpu_HWSTRB">
+         <obj_property name="ElementShortName">cpu_HWSTRB</obj_property>
+         <obj_property name="ObjectShortName">cpu_HWSTRB</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/cpu_HRDATA">
+         <obj_property name="ElementShortName">cpu_HRDATA</obj_property>
+         <obj_property name="ObjectShortName">cpu_HRDATA</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/cpu_HREADY">
+         <obj_property name="ElementShortName">cpu_HREADY</obj_property>
+         <obj_property name="ObjectShortName">cpu_HREADY</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/cpu_HRESP">
+         <obj_property name="ElementShortName">cpu_HRESP</obj_property>
+         <obj_property name="ObjectShortName">cpu_HRESP</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject type="group" fp_name="group15">
+      <obj_property name="label">16 Shared AHB bus</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject type="array" fp_name="/tb_xtile_top/HADDR">
+         <obj_property name="ElementShortName">HADDR</obj_property>
+         <obj_property name="ObjectShortName">HADDR</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/HTRANS">
+         <obj_property name="ElementShortName">HTRANS</obj_property>
+         <obj_property name="ObjectShortName">HTRANS</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/HWRITE">
+         <obj_property name="ElementShortName">HWRITE</obj_property>
+         <obj_property name="ObjectShortName">HWRITE</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/HSIZE">
+         <obj_property name="ElementShortName">HSIZE</obj_property>
+         <obj_property name="ObjectShortName">HSIZE</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/HBURST">
+         <obj_property name="ElementShortName">HBURST</obj_property>
+         <obj_property name="ObjectShortName">HBURST</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/HPROT">
+         <obj_property name="ElementShortName">HPROT</obj_property>
+         <obj_property name="ObjectShortName">HPROT</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/HMASTLOCK">
+         <obj_property name="ElementShortName">HMASTLOCK</obj_property>
+         <obj_property name="ObjectShortName">HMASTLOCK</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/HWDATA">
+         <obj_property name="ElementShortName">HWDATA</obj_property>
+         <obj_property name="ObjectShortName">HWDATA</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/HWSTRB">
+         <obj_property name="ElementShortName">HWSTRB</obj_property>
+         <obj_property name="ObjectShortName">HWSTRB</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/HRDATA">
+         <obj_property name="ElementShortName">HRDATA</obj_property>
+         <obj_property name="ObjectShortName">HRDATA</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/HREADY">
+         <obj_property name="ElementShortName">HREADY</obj_property>
+         <obj_property name="ObjectShortName">HREADY</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/HRESP">
+         <obj_property name="ElementShortName">HRESP</obj_property>
+         <obj_property name="ObjectShortName">HRESP</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject type="group" fp_name="group16">
+      <obj_property name="label">17 RAM selection and response</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject type="logic" fp_name="/tb_xtile_top/HSELRam">
+         <obj_property name="ElementShortName">HSELRam</obj_property>
+         <obj_property name="ObjectShortName">HSELRam</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/ram_active_d">
+         <obj_property name="ElementShortName">ram_active_d</obj_property>
+         <obj_property name="ObjectShortName">ram_active_d</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/HREADYRam">
+         <obj_property name="ElementShortName">HREADYRam</obj_property>
+         <obj_property name="ObjectShortName">HREADYRam</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/HRESPRam">
+         <obj_property name="ElementShortName">HRESPRam</obj_property>
+         <obj_property name="ObjectShortName">HRESPRam</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/HREADRam">
+         <obj_property name="ElementShortName">HREADRam</obj_property>
+         <obj_property name="ObjectShortName">HREADRam</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject type="group" fp_name="group17">
+      <obj_property name="label">18 RAM internal address and control</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject type="logic" fp_name="/tb_xtile_top/ram/initTrans">
+         <obj_property name="ElementShortName">initTrans</obj_property>
+         <obj_property name="ObjectShortName">initTrans</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/ram/memread">
+         <obj_property name="ElementShortName">memread</obj_property>
+         <obj_property name="ObjectShortName">memread</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/ram/memwrite">
+         <obj_property name="ElementShortName">memwrite</obj_property>
+         <obj_property name="ObjectShortName">memwrite</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/ram/memwriteD">
+         <obj_property name="ElementShortName">memwriteD</obj_property>
+         <obj_property name="ObjectShortName">memwriteD</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/ram/HADDRD">
+         <obj_property name="ElementShortName">HADDRD</obj_property>
+         <obj_property name="ObjectShortName">HADDRD</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/ram/RamAddr">
+         <obj_property name="ElementShortName">RamAddr</obj_property>
+         <obj_property name="ObjectShortName">RamAddr</obj_property>
+         <obj_property name="Radix">HEXRADIX</obj_property>
+      </wvobject>
+      <wvobject type="logic" fp_name="/tb_xtile_top/ram/DelayReady">
+         <obj_property name="ElementShortName">DelayReady</obj_property>
+         <obj_property name="ObjectShortName">DelayReady</obj_property>
+         <obj_property name="Radix">BINRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject type="group" fp_name="group18">
+      <obj_property name="label">19 Transfer and compute counters</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+      <wvobject type="array" fp_name="/tb_xtile_top/dma_commands">
+         <obj_property name="ElementShortName">dma_commands</obj_property>
+         <obj_property name="ObjectShortName">dma_commands</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dma_reads">
+         <obj_property name="ElementShortName">dma_reads</obj_property>
+         <obj_property name="ObjectShortName">dma_reads</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/dma_writes">
+         <obj_property name="ElementShortName">dma_writes</obj_property>
+         <obj_property name="ObjectShortName">dma_writes</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/captures">
+         <obj_property name="ElementShortName">captures</obj_property>
+         <obj_property name="ObjectShortName">captures</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/clears">
+         <obj_property name="ElementShortName">clears</obj_property>
+         <obj_property name="ObjectShortName">clears</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+      <wvobject type="array" fp_name="/tb_xtile_top/wait_clocks">
+         <obj_property name="ElementShortName">wait_clocks</obj_property>
+         <obj_property name="ObjectShortName">wait_clocks</obj_property>
+         <obj_property name="Radix">UNSIGNEDDECRADIX</obj_property>
+      </wvobject>
+   </wvobject>
+</wave_config>
