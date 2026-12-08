@@ -1,0 +1,170 @@
+{
+  "installed_files": [
+    {
+      "path": "src/hw/xrequant_reg/xrequant_reg_cfg.sv",
+      "status": "unchanged",
+      "sha256": "e74422634cd559b40cbcdc3224d2b002ce5c076c826e2c1f625003cbec41373b"
+    },
+    {
+      "path": "src/hw/xrequant_reg/xrequant_reg_decode.sv",
+      "status": "new",
+      "sha256": "7d5bae973341fa9a256e7be45941f816e76453d4b242424135f229337dbd3074"
+    },
+    {
+      "path": "src/hw/xrequant_reg/xrequant_reg_finalize.sv",
+      "status": "new",
+      "sha256": "58954941310ec0e572c91172b2acd541c51e874e236ed031c00a3481ffe29b8a"
+    },
+    {
+      "path": "src/hw/xrequant_reg/xrequant_reg_lane.sv",
+      "status": "new",
+      "sha256": "b6990f8b926bb335deeb07f3e38e04fd5eae2a21492e4c1083f6a361e4ffdeb0"
+    },
+    {
+      "path": "src/hw/xrequant_reg/xrequant_reg_multiply.sv",
+      "status": "new",
+      "sha256": "9a8686d55876a56ad563e106eb610a1071474779fee9012d5682b9cbcf6ba1b7"
+    },
+    {
+      "path": "src/hw/xrequant_reg/xrequant_reg_prepare.sv",
+      "status": "new",
+      "sha256": "90494332532c05a4f118548972593604dd8ecc2b945b38db12cec395c0faf004"
+    },
+    {
+      "path": "src/hw/xrequant_reg/xrequant_reg_round_first.sv",
+      "status": "new",
+      "sha256": "65840f095a3665a3634c7088caa3d5ec77af4f14f59aa410a437b049cf9657d9"
+    },
+    {
+      "path": "src/hw/xrequant_reg/xrequant_reg_round_second.sv",
+      "status": "new",
+      "sha256": "df5407c284c964803f363f7f70b6a83270dd359094ca7f834cfcc17ed912b247"
+    },
+    {
+      "path": "src/hw/xrequant_reg/xrequant_reg_top.sv",
+      "status": "new",
+      "sha256": "e2ec869931813b5b89d94126f958a62da0526903f3e8aeade5dee9a3fd645892"
+    },
+    {
+      "path": "src/hw/xrequant_reg/xrequant_reg_validate.sv",
+      "status": "new",
+      "sha256": "8b716bad071bf918f49dc356236fd800c3233817073617117d4367006e746a4c"
+    },
+    {
+      "path": "src/hw/tb/xrequant_reg/arithmetic_reference.py",
+      "status": "new",
+      "sha256": "cdbcac64bf37e526dbc6ebad261e36d83e94c4f4efb2bd05d3d27136fc2d1826"
+    },
+    {
+      "path": "src/hw/tb/xrequant_reg/generate_rtl_vectors.py",
+      "status": "new",
+      "sha256": "58a1a98a83cbe65208e9d935cd0c8203d5f8b78f2b86c2b1df51bffd155ac743"
+    },
+    {
+      "path": "src/hw/tb/xrequant_reg/run_rtl_all.sh",
+      "status": "new",
+      "sha256": "7c531e9c3b276d2cddd6957f50d1071b96514dedf68eb056d9761e6ee9b61a31"
+    },
+    {
+      "path": "src/hw/tb/xrequant_reg/tb_xrequant_reg_blocks.sv",
+      "status": "new",
+      "sha256": "2bd28a47f52a36480776ff0ea74058eb7d76af4ce06d5efadca9cef54d3a8d48"
+    },
+    {
+      "path": "src/hw/tb/xrequant_reg/tb_xrequant_reg_cfg.sv",
+      "status": "replace",
+      "sha256": "6c80fb7f580bc8e53329add6a4ff9894f6f68139bd3dfd5e2342bd951681bfbe"
+    },
+    {
+      "path": "src/hw/tb/xrequant_reg/tb_xrequant_reg_top.sv",
+      "status": "new",
+      "sha256": "6aaf0f5ec2b73721bb7760921617e9ca3bc635fb204ead9d3358e13c7957cf74"
+    },
+    {
+      "path": "docs/isa/xrequant_register_rtl.md",
+      "status": "new",
+      "sha256": "34b257956a44ca928af2efcde477d132362c2e1a11b022255899f6bf55025b16"
+    },
+    {
+      "path": "experiments/xrequant_reg_rtl/README.md",
+      "status": "new",
+      "sha256": "0b33c749a5072333173359148ce17a10bf9096afb0c4286676279768c9371b95"
+    },
+    {
+      "path": "experiments/xrequant_reg_rtl/VALIDATION.json",
+      "status": "new",
+      "sha256": "7db1c8a0c2927b3b57d020f12915b1ca4da14b7ea27a71dac555344c63c88f48"
+    },
+    {
+      "path": "experiments/xrequant_reg_rtl/validation/5_034/lint.log",
+      "status": "new",
+      "sha256": "47803e129f0f5f92d544588441c181f83c768d84ce438adf716dd7648f6ade79"
+    },
+    {
+      "path": "experiments/xrequant_reg_rtl/validation/5_034/rtl_report.json",
+      "status": "new",
+      "sha256": "cde3634681fbcc6962e5e94938c0ee53d8c1004f5ab583757f90b266965b1ef6"
+    },
+    {
+      "path": "experiments/xrequant_reg_rtl/validation/5_034/tb_xrequant_reg_blocks.sim.log",
+      "status": "new",
+      "sha256": "bb352ea2186842e7bfbd0d5b4eb3228405c1611a933db96f8e773e6a218b5925"
+    },
+    {
+      "path": "experiments/xrequant_reg_rtl/validation/5_034/tb_xrequant_reg_cfg.sim.log",
+      "status": "new",
+      "sha256": "0b7480a78a7a404b909192f7f13b447687ea139463f9ba2a8a013cc4752423ef"
+    },
+    {
+      "path": "experiments/xrequant_reg_rtl/validation/5_034/tb_xrequant_reg_top.sim.log",
+      "status": "new",
+      "sha256": "2c8c1c7b97df31ef60e10b9dbb94522a9eb909d49a583b6205b62d551c0cdd46"
+    },
+    {
+      "path": "experiments/xrequant_reg_rtl/validation/5_034/tool_version.txt",
+      "status": "new",
+      "sha256": "e8806cbd49f01adf963ff77cc37d7c7c6ea8f62293a2ab2914eba5a61b8f1d67"
+    },
+    {
+      "path": "experiments/xrequant_reg_rtl/validation/5_034/vector_summary.json",
+      "status": "new",
+      "sha256": "1421721e6bf50c310e39a78576e7009a31aeb8cb65432bbe45a2793253089df3"
+    },
+    {
+      "path": "experiments/xrequant_reg_rtl/validation/newer/lint.log",
+      "status": "new",
+      "sha256": "b9035ba38c1229520ea9d5934c6f300803e606be17b772b1cb0e49e8555505d6"
+    },
+    {
+      "path": "experiments/xrequant_reg_rtl/validation/newer/rtl_report.json",
+      "status": "new",
+      "sha256": "3e9958f82048b51454e30a27dfee3028d93faa4fce5a16a7bcbd88e686af10d7"
+    },
+    {
+      "path": "experiments/xrequant_reg_rtl/validation/newer/tb_xrequant_reg_blocks.sim.log",
+      "status": "new",
+      "sha256": "5c21382ce8ccdfc43d761edf07ace796b67ffad704cd8faf18587a45d4065798"
+    },
+    {
+      "path": "experiments/xrequant_reg_rtl/validation/newer/tb_xrequant_reg_cfg.sim.log",
+      "status": "new",
+      "sha256": "e8967472ac0d56e0f6e0ee08b3f9d968f4b1b9d287299c21b58126936ef5319b"
+    },
+    {
+      "path": "experiments/xrequant_reg_rtl/validation/newer/tb_xrequant_reg_top.sim.log",
+      "status": "new",
+      "sha256": "342a79878cd31204f77b194a62ddb1fd2481685e9f6f9cf86449e253ee63729f"
+    },
+    {
+      "path": "experiments/xrequant_reg_rtl/validation/newer/tool_version.txt",
+      "status": "new",
+      "sha256": "a1c478e9817c5bbcbc5095b6b8abefac89015612a2a1921d283138267d117a2e"
+    },
+    {
+      "path": "experiments/xrequant_reg_rtl/validation/newer/vector_summary.json",
+      "status": "new",
+      "sha256": "1421721e6bf50c310e39a78576e7009a31aeb8cb65432bbe45a2793253089df3"
+    }
+  ],
+  "backup": "/home/randy/Documents/ACompArc/model/project/experiments/xrequant_reg_rtl/backups/20261205T081445449240Z"
+}

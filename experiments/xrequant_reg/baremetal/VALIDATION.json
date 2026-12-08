@@ -1,0 +1,31 @@
+{
+  "elf_assembly_link": "PASS (Zig/Clang, RV64IMC + Zicsr/Zifencei)",
+  "reference_self_checks": "PASS",
+  "full_records": 19295,
+  "full_expected_traps": {
+    "illegal_instruction": 446,
+    "overflow": 777
+  },
+  "local_emulation": {
+    "full": {
+      "status": "PASS",
+      "custom_instructions": 19317,
+      "traps": 1223
+    },
+    "cfg-first": {
+      "status": "PASS",
+      "custom_instructions": 28,
+      "traps": 3
+    }
+  },
+  "local_emulation_scope": "Unicorn executes the ELF; custom operations delegated to actual scalar/P2 Spike handlers with real register/trap types and UBSan. Setup/decode/trap delivery are adapters, not full Spike.",
+  "injected_faults_detected": [
+    "scalar_result",
+    "p2_upper_bits",
+    "overflow_cause",
+    "mtval"
+  ],
+  "installed_spike_execution": "NOT RUN; user machine required",
+  "integrated_wally_execution": "NOT RUN; user machine required",
+  "performance_evaluation": "NOT RUN"
+}

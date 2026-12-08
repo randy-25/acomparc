@@ -1,0 +1,43 @@
+{
+  "strict_c_compile_and_rv64_link": "PASS (Clang/Zig; RV64IMC/Zicsr/Zifencei)",
+  "native_software_ubsan_vs_python_oracle": {
+    "status": "PASS",
+    "mode_size_groups": 16
+  },
+  "complete_elf_local_architectural_harness": {
+    "status": "PASS",
+    "timing_rows": 147,
+    "custom_instructions": 16672,
+    "traps": 0,
+    "emitted_packet_matches_signature": true
+  },
+  "counter_scope": "Local counters are a synthetic instruction-serial adapter; no local performance numbers are delivered.",
+  "custom_arithmetic_scope": "Actual scalar/P2 Spike handler bodies through existing UBSan CPU adapter; not full installed Spike or CV-Wally.",
+  "result_transport_and_parser": {
+    "signature": "PASS",
+    "compact_writeback_with_stall_and_flush_filtering": "PASS",
+    "groups": 49,
+    "malformed_payloads_rejected": 4,
+    "marker_extraction": "PASS"
+  },
+  "injected_errors": [
+    {
+      "mutation": "scalar_result",
+      "detected_row": 15,
+      "status": "PASS"
+    },
+    {
+      "mutation": "p2_result",
+      "detected_row": 27,
+      "status": "PASS"
+    },
+    {
+      "mutation": "wide_store",
+      "detected_row": 27,
+      "status": "PASS"
+    }
+  ],
+  "installed_spike_benchmark": "NOT RUN; user machine required",
+  "integrated_wally_benchmark": "NOT RUN; user machine required",
+  "actual_speedups": "NOT MEASURED"
+}

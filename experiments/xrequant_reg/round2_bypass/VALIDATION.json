@@ -1,0 +1,27 @@
+{
+  "change": "Bypass ROUND2 after successful ROUND1 in modes0-3; retain mode4 ROUND2",
+  "rtl_lint": "PASS (strict warnings)",
+  "full_rtl": {
+    "status": "PASS",
+    "block_vectors": 5000,
+    "instruction_rows": 36942,
+    "committed_responses": 27848,
+    "cancellations": 24
+  },
+  "adapter": {
+    "status": "PASS",
+    "abstract_pipeline_checks": 23
+  },
+  "focused_timing": {
+    "status": "PASS",
+    "mode0_to_3_response_clocks": 7,
+    "mode4_response_clocks": 8,
+    "conversions": 90,
+    "cancellations": 81
+  },
+  "installer": "PASS: anchored edit, original source/report preservation, idempotence; generated top-test lint passed",
+  "simulator_log_label": "Verilator 5.34 (packaged local installation)",
+  "isa_and_spike_semantics": "UNCHANGED",
+  "integrated_wally_retest": "PENDING user run",
+  "optimized_benchmark_cycles": "NOT MEASURED"
+}

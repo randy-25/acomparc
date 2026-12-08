@@ -1,0 +1,44 @@
+{
+  "assembly_link": "PASS: Zig/Clang RV64IMC + Zicsr/Zifencei",
+  "local_architectural_harness": "PASS",
+  "cases": 15,
+  "xrequant_instructions": 78,
+  "xtile_instructions": 5,
+  "ecall_traps": 4,
+  "result_marker_extraction": "PASS",
+  "mutations": [
+    {
+      "mutation": "drop_xtile_cfg",
+      "detected_at_case": 5,
+      "status": "PASS"
+    },
+    {
+      "mutation": "drop_xtile_zp",
+      "detected_at_case": 6,
+      "status": "PASS"
+    },
+    {
+      "mutation": "branch_cfg",
+      "detected_at_case": 7,
+      "status": "PASS"
+    },
+    {
+      "mutation": "branch_zp",
+      "detected_at_case": 8,
+      "status": "PASS"
+    },
+    {
+      "mutation": "ecall_cfg",
+      "detected_at_case": 11,
+      "status": "PASS"
+    },
+    {
+      "mutation": "ecall_rd",
+      "detected_at_case": 13,
+      "status": "PASS"
+    }
+  ],
+  "scope": "XREQUANT actual scalar/P2 handlers through CPU adapter; XTILE and trap delivery are functional adapters, not actual Spike/Wally",
+  "installed_spike": "NOT RUN",
+  "integrated_wally": "NOT RUN"
+}

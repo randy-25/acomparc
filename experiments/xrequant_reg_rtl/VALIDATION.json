@@ -1,0 +1,46 @@
+{
+  "status": "PASS",
+  "rtl_sources": {
+    "xrequant_reg_cfg.sv": "e74422634cd559b40cbcdc3224d2b002ce5c076c826e2c1f625003cbec41373b",
+    "xrequant_reg_decode.sv": "7d5bae973341fa9a256e7be45941f816e76453d4b242424135f229337dbd3074",
+    "xrequant_reg_finalize.sv": "58954941310ec0e572c91172b2acd541c51e874e236ed031c00a3481ffe29b8a",
+    "xrequant_reg_lane.sv": "b6990f8b926bb335deeb07f3e38e04fd5eae2a21492e4c1083f6a361e4ffdeb0",
+    "xrequant_reg_multiply.sv": "9a8686d55876a56ad563e106eb610a1071474779fee9012d5682b9cbcf6ba1b7",
+    "xrequant_reg_prepare.sv": "90494332532c05a4f118548972593604dd8ecc2b945b38db12cec395c0faf004",
+    "xrequant_reg_round_first.sv": "65840f095a3665a3634c7088caa3d5ec77af4f14f59aa410a437b049cf9657d9",
+    "xrequant_reg_round_second.sv": "df5407c284c964803f363f7f70b6a83270dd359094ca7f834cfcc17ed912b247",
+    "xrequant_reg_top.sv": "e2ec869931813b5b89d94126f958a62da0526903f3e8aeade5dee9a3fd645892",
+    "xrequant_reg_validate.sv": "8b716bad071bf918f49dc356236fd800c3233817073617117d4367006e746a4c"
+  },
+  "tests": {
+    "arithmetic_vectors": 5000,
+    "top_rows": 36942,
+    "committed_responses": 27848,
+    "flush_reset_cancellations": 24,
+    "scalar_reference_vectors": 4956,
+    "packed_random_vectors": 3420,
+    "successful_conversion_response_latency_clocks": 8
+  },
+  "simulator_runs": [
+    {
+      "distribution": "verilator==5.34.0",
+      "binary_report": "Verilator 5.34",
+      "status": "PASS"
+    },
+    {
+      "distribution": "verilator==5.48.0",
+      "binary_report": "Verilator 5.49 development build",
+      "status": "PASS"
+    }
+  ],
+  "installer": "PASS: dry run, backup, repeated install, spaced paths and legacy RTL preservation",
+  "not_claimed": [
+    "Verilator 5.036 exact version run",
+    "CPU integration",
+    "Spike integration",
+    "synthesis",
+    "timing closure",
+    "application performance",
+    "optional waveform generation"
+  ]
+}

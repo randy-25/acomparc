@@ -1,0 +1,46 @@
+[
+  {
+    "target": "/home/randy/Documents/ACompArc/model/project/src/hw/xrequant_reg/xrequant_reg_front.sv",
+    "sha256": "d48c573c4a6b2d5be7ab2c2b2ec72ddc940f468efd9c0c28d749f6f7852f9e54"
+  },
+  {
+    "target": "/home/randy/Documents/ACompArc/model/project/src/hw/xrequant_reg/xrequant_reg_finish.sv",
+    "sha256": "334cd7055e8b0d2d92af690b6baa749a208598089c9e57eee802d0033e1a6025"
+  },
+  {
+    "target": "/home/randy/Documents/ACompArc/model/project/src/hw/xrequant_reg/xrequant_reg_comb.sv",
+    "sha256": "56fc322140a18e1e27ca2ae3108ac068e28de292accd190ddaec6c83bd207a9e"
+  },
+  {
+    "target": "/home/randy/Documents/ACompArc/model/project/src/hw/xrequant_reg/xrequant_reg_mul_partials.sv",
+    "sha256": "4ce9e39120e257f292e7d6d5c8ec45aaafea1a511644920dcb7140da0d0d6651"
+  },
+  {
+    "target": "/home/randy/Documents/ACompArc/model/project/src/hw/xrequant_reg/xrequant_reg_mul_merge.sv",
+    "sha256": "3d3b6648ef82dd93d28f0440bac108a1c70f68ed06ccf08882d50d82ea40996b"
+  },
+  {
+    "target": "/home/randy/Documents/ACompArc/model/project/src/hw/xrequant_reg/xrequant_reg_execute.sv",
+    "sha256": "5d35f059d3b9f107e86b0714ab1ad3406cff8115082a5d7d473543434a31df0b"
+  },
+  {
+    "target": "/home/randy/Documents/ACompArc/model/project/src/hw/tb/xrequant_reg/tb_xrequant_reg_mul_split.sv",
+    "sha256": "602969e4f6783c4140233f4d8142433e5d172456b3cc73621d05ae97176368a8"
+  },
+  {
+    "target": "/home/randy/Documents/ACompArc/model/project/src/hw/tb/xrequant_reg/tb_xrequant_reg_execute_mul2.sv",
+    "sha256": "8946e8163caa8915759bf3472432d9035cf1cd43fa524160ff47aaa986a3ad5a"
+  },
+  {
+    "target": "/home/randy/Documents/ACompArc/model/project/src/hw/tb/xrequant_reg/tb_xrequant_reg_execute_mul2_vectors.sv",
+    "sha256": "d67492f31f18d5fcfaa9468d3d3e291d2ecc9e1b42e22c81cc26803178a44b22"
+  },
+  {
+    "target": "/home/randy/Documents/ACompArc/model/project/src/hw/tb/xrequant_reg/generate_mul2_vectors.py",
+    "sha256": "6632c17214ad04d911b70edd0e78af97a08e3943ad098d74965bb4c4cfe228ea"
+  },
+  {
+    "target": "/home/randy/Documents/ACompArc/model/project/src/hw/tb/xrequant_reg/run_mul2_test.sh",
+    "sha256": "3e3de22cce1e27d5f02e095d40f872db94017e082fd34820f3d728aedb175387"
+  }
+]

@@ -1,0 +1,23 @@
+{
+  "status": "PASS",
+  "seed": "0x58525231",
+  "groups": {
+    "legacy_scalar_vectors": 4956,
+    "cfg_mode_shift_encodings": 512,
+    "cfg_reserved_bits": 55,
+    "packed_differential_vectors": 3800,
+    "packed_directed_vectors": 2,
+    "packed_illegal_modes": 3,
+    "register_overlap_cases": 16,
+    "x0_trap_cases": 1,
+    "setup_reset_cases": 4,
+    "retained_state_sequences": 1,
+    "malformed_encoding_cases": 71,
+    "reserved_operations": 4
+  },
+  "protocol_checks": 104999,
+  "rtl_simulation": "NOT RUN",
+  "spike_integration": "NOT IMPLEMENTED",
+  "cpu_rtl_integration": "NOT IMPLEMENTED",
+  "wrapper_example_check": "Host GCC C11 syntax-only PASS with RV64 preprocessor guards; not cross-compiled"
+}

@@ -1,0 +1,80 @@
+{
+  "status": "PASS: local RTL and packaging checks; integrated Wally pending",
+  "simulator": "Verilator 5.34 (packaged build; version header UNKNOWN.REV)",
+  "tests": {
+    "cpu_execute_strict_lint": "PASS (-Wall)",
+    "standalone_top_strict_lint": "PASS (-Wall)",
+    "cfg_zp": "PASS",
+    "primitive_arithmetic": {
+      "status": "PASS",
+      "independent_python_vectors": 5000
+    },
+    "split_signed_multiply": {
+      "status": "PASS",
+      "independent_python_products": 10196,
+      "product_bits": 128
+    },
+    "standalone_reference_endpoint": {
+      "status": "PASS",
+      "protocol_rows": 36942,
+      "committed_responses": 27848,
+      "cancellations": 24
+    },
+    "two_cycle_cpu_vector_replay": {
+      "status": "PASS",
+      "checked_operations": 27848,
+      "source_protocol_rows": 36942,
+      "reference": "independent arithmetic_reference.py"
+    },
+    "two_cycle_cpu_directed": {
+      "status": "PASS",
+      "result_fault_checks": 22,
+      "cancellations": 7,
+      "coverage": [
+        "all five scalar modes",
+        "P2 modes 2/4",
+        "CFG/ZP pending-M forwarding in both initialization orders",
+        "one extra E hold for valid modes 1-4",
+        "mode 0/setup/invalid-parameter fast paths",
+        "back-to-back conversions",
+        "partial/config capture stability under E/M holds",
+        "M stall blocks issue; latest operands captured on release",
+        "older setup commits while E causes an M bubble",
+        "cancel before/after partial capture with trap/return/fence",
+        "packed lane fault atomicity",
+        "x0 source masking",
+        "precise M fault hold/consumption",
+        "reset cancels partials and configuration"
+      ]
+    },
+    "installer": "PASS: synthetic fixture verifies preflight, backups, baseline preservation, idempotence, unchanged Wally contents",
+    "comparison_tool": "PASS: synthetic fixture verifies deltas and rejects ELF/instruction mismatches",
+    "script_syntax": "PASS: Python compile and bash -n"
+  },
+  "integrated_wally": "NOT RUN locally; use verify.sh on the existing integrated core",
+  "spike_changes": "NONE; reuse passing ISA and existing benchmark ELF/results",
+  "synthesis_timing": "NOT RUN; no Fmax or timing-closure claim",
+  "cpu_e_cycles": {
+    "mode0": 1,
+    "modes1_to4": 2,
+    "cfg_set_zp": 1,
+    "invalid_parameters": 1,
+    "note": "No unrelated stalls; multiplying arithmetic faults are discovered in second E cycle"
+  },
+  "benchmark_predictions_not_measurements": {
+    "n": 1024,
+    "modes": [
+      2,
+      4
+    ],
+    "scalar": {
+      "before_measured_user": 7190,
+      "predicted_after": 8214
+    },
+    "p2": {
+      "before_measured_user": 3614,
+      "predicted_after": 4126
+    }
+  },
+  "legacy_reference_endpoint": "xrequant_reg_top remains a separate single-cycle endpoint; it is not instantiated by CPU execute"
+}

@@ -1,0 +1,32 @@
+{
+  "architecture": "Pure combinational arithmetic directly in Wally E; setup/fault metadata committed/handled in M",
+  "rtl_lint": "PASS (warnings fatal)",
+  "arithmetic_block_vectors": 5000,
+  "standalone_protocol": {
+    "status": "PASS",
+    "rows": 36942,
+    "responses": 27848,
+    "cancellations": 24
+  },
+  "direct_e_vectors": {
+    "status": "PASS",
+    "checked_operations": 27848,
+    "reference_protocol_rows": 36942
+  },
+  "directed_e_m": {
+    "status": "PASS",
+    "checks": 38
+  },
+  "standalone_latency": {
+    "status": "PASS",
+    "all_modes_response_clocks": 1,
+    "conversions": 36,
+    "cancellations": 27
+  },
+  "installer": "PASS: original source/report preservation, exact payload installation and idempotence",
+  "installed_wally": "NOT RUN",
+  "post_change_benchmark": "NOT RUN",
+  "physical_timing": "NOT RUN",
+  "area_fmax": "NOT MEASURED",
+  "clock_scope": "Verilator functional/cycle verification does not establish that the combinational E path meets the target period"
+}
