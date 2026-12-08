@@ -7,7 +7,7 @@ mkdir -p "$build_dir"
 python3 "$test_dir/generate_rtl_vectors.py" --output-dir "$build_dir"
 verilator_cmd="${VERILATOR:-verilator}"
 "$verilator_cmd" --version > "$build_dir/tool_version.txt" 2>&1
-rtl_sources=("$rtl_dir"/*.sv)
+rtl_sources=("$rtl_dir"/*.sv "$rtl_dir"/semiunused/*.sv)
 if ! "$verilator_cmd" --lint-only --timing -Wall --top-module xrequant_reg_top \
     "${rtl_sources[@]}" > "$build_dir/lint.log" 2>&1; then
     cat "$build_dir/lint.log"; exit 1
