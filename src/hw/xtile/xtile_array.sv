@@ -13,7 +13,9 @@ module xtile_array #(
     input logic signed [INPUT_WIDTH-1:0] b_top [0:ARRAY_COLUMNS-1],
     input logic b_top_valid [0:ARRAY_COLUMNS-1],
 
-    output wire signed [ACC_WIDTH-1:0] c_out [0:ARRAY_ROWS-1][0:ARRAY_COLUMNS-1]
+    output wire signed [ACC_WIDTH-1:0] c_out [0:ARRAY_ROWS-1][0:ARRAY_COLUMNS-1],
+    
+    output logic o_overflow
 );
 
 wire signed [INPUT_WIDTH-1:0] a_link [0:ARRAY_ROWS-1][0:ARRAY_COLUMNS];
@@ -21,6 +23,8 @@ wire a_valid [0:ARRAY_ROWS-1][0:ARRAY_COLUMNS];
 
 wire signed [INPUT_WIDTH-1:0] b_link [0:ARRAY_ROWS][0:ARRAY_COLUMNS-1];
 wire b_valid [0:ARRAY_ROWS][0:ARRAY_COLUMNS-1];
+
+wire [ARRAY_ROWS*ARRAY_COLUMNS-1:0] w_pe_overflow;
 
 for (genvar row = 0; row < ARRAY_ROWS; row++) begin : g_left
     assign a_link[row][0] = a_left[row];
@@ -49,8 +53,11 @@ for (genvar row = 0; row < ARRAY_ROWS; row++) begin : g_row
             .b_valid_in(b_valid[row][col]),
             .b_out(b_link[row+1][col]),
             .b_valid_out(b_valid[row+1][col]),
-            .c_out(c_out[row][col])
+            .c_out(c_out[row][col]),
+            .overflow_out(w_pe_overflow[row*ARRAY_COLUMNS + col])
         );
     end
 end
+
+assign o_overflow = |w_pe_overflow;
 endmodule
