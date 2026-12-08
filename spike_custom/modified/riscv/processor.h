@@ -123,6 +123,17 @@ struct state_t
 
   // REQUANT-ENGINE-MODIFICATION-END
 
+  // XREQUANT-REGISTER-MODIFICATION-START
+
+  reg_t xreqr_cfg;
+  bool xreqr_cfg_valid;
+
+  int32_t xreqr_input_zp;
+  int32_t xreqr_output_zp;
+  bool xreqr_zp_valid;
+
+  // XREQUANT-REGISTER-MODIFICATION-END
+
   // control and status registers
   std::unordered_map<reg_t, csr_t_p> csrmap;
   reg_t prv;    // TODO: Can this be an enum instead?

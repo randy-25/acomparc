@@ -139,6 +139,17 @@ void state_t::reset(processor_t* const proc, reg_t max_isa)
   xrequant_zp_valid = false;
   // REQUANT-ENGINE-MODIFICATION-END
 
+  // XREQUANT-REGISTER-MODIFICATION-START
+
+  xreqr_cfg = 0;
+  xreqr_cfg_valid = false;
+
+  xreqr_input_zp = 0;
+  xreqr_output_zp = 0;
+  xreqr_zp_valid = false;
+
+  // XREQUANT-REGISTER-MODIFICATION-END
+
   prv = prev_prv = PRV_M;
   v = prev_v = false;
   prv_changed = false;

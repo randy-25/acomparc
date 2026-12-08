@@ -1,0 +1,1380 @@
+diff --git a/bin/wsim b/bin/wsim
+index 66155577a..a86784bb2 100755
+--- a/bin/wsim
++++ b/bin/wsim
+@@ -179,16 +179,57 @@ def compileLock(sim_dir, lockname):
+     return _Lock()
+ 
+ 
++# def isDesignUpToDate(target):
++#     """Check if a compiled design target is newer than all source/config files.
++#     Returns True if the target exists and is newer than all dependencies."""
++#     if not target.exists():
++#         return False
++#     target_mtime = target.stat().st_mtime
++#     for ext in ("*.sv", "*.v", "*.svh", "*.vh"):
++#         for dep in WALLY.rglob(ext):
++#             if dep.stat().st_mtime > target_mtime:
++#                 return False
++#     return True
++
++
+ def isDesignUpToDate(target):
+-    """Check if a compiled design target is newer than all source/config files.
+-    Returns True if the target exists and is newer than all dependencies."""
++    """Check Wally, external accelerator RTL, and Verilator build inputs."""
+     if not target.exists():
+         return False
++
+     target_mtime = target.stat().st_mtime
+-    for ext in ("*.sv", "*.v", "*.svh", "*.vh"):
+-        for dep in WALLY.rglob(ext):
+-            if dep.stat().st_mtime > target_mtime:
+-                return False
++    model_hw = WALLY.parent / "model/project/src/hw"
++
++    roots = (
++        WALLY,
++        Path(os.environ.get(
++            "XTILE_RTL_DIR",
++            str(model_hw / "xtile"),
++        )),
++        Path(os.environ.get(
++            "XREQUANT_REG_RTL_DIR",
++            str(model_hw / "xrequant_reg"),
++        )),
++    )
++
++    for root in roots:
++        if not root.is_dir():
++            return False
++
++        for pattern in ("*.sv", "*.v", "*.svh", "*.vh"):
++            for dep in root.rglob(pattern):
++                if dep.is_file() and dep.stat().st_mtime > target_mtime:
++                    return False
++
++    for relative in (
++        "bin/wsim",
++        "sim/verilator/Makefile",
++        "sim/verilator/wrapper.c",
++    ):
++        dep = WALLY / relative
++        if dep.is_file() and dep.stat().st_mtime > target_mtime:
++            return False
++
+     return True
+ 
+ 
+diff --git a/examples/C/common/syscalls.c b/examples/C/common/syscalls.c
+index 06b0196e7..b9266d6e3 100644
+--- a/examples/C/common/syscalls.c
++++ b/examples/C/common/syscalls.c
+@@ -166,7 +166,7 @@ void _init(int cid, int nc)
+   char* pbuf = buf;
+   for (int i = 0; i < NUM_COUNTERS; i++)
+     if (counters[i])
+-      pbuf += sprintf(pbuf, "%s = %d\n", counter_names[i], counters[i]);
++      pbuf += sprintf(pbuf, "%s = %lu\n", counter_names[i], (unsigned long)counters[i]);
+   if (pbuf != buf)
+     printstr(buf);
+ 
+diff --git a/sim/verilator/Makefile b/sim/verilator/Makefile
+index 638b47bf3..731967b6f 100644
+--- a/sim/verilator/Makefile
++++ b/sim/verilator/Makefile
+@@ -23,6 +23,15 @@ INCLUDE_PATH  = "-I${WALLY}/config/shared" "-I${WALLY}/config/$(WALLYCONF)" "-I$
+ SOURCES       = ${WALLY}/src/cvw.sv ${WALLY}/testbench/${TESTBENCH}.sv ${WALLY}/testbench/common/*.sv \
+                 ${WALLY}/src/*/*.sv ${WALLY}/src/*/*/*.sv \
+                 ${WALLY}/addins/verilog-ethernet/*/*.sv ${WALLY}/addins/verilog-ethernet/*/*/*/*.sv
++# XTILE RTL stored in the model project
++XTILE_RTL_DIR ?= $(WALLY)/../model/project/src/hw/xtile
++
++SOURCES += $(wildcard $(XTILE_RTL_DIR)/*.sv)
++
++# Register-based XREQUANT RTL stored in the model project
++XREQUANT_REG_RTL_DIR ?= $(WALLY)/../model/project/src/hw/xrequant_reg
++
++SOURCES += $(wildcard $(XREQUANT_REG_RTL_DIR)/*.sv)
+ 
+ # Convert PARAM_ARGS entries (e.g. "MAKE_VCD=1") into verilator -G flags (e.g. "-GMAKE_VCD=1")
+ EXPANDED_PARAM_ARGS := $(patsubst %,-G%,$(PARAM_ARGS))
+diff --git a/src/hazard/hazard.sv b/src/hazard/hazard.sv
+index d000236cd..4536f8d8c 100644
+--- a/src/hazard/hazard.sv
++++ b/src/hazard/hazard.sv
+@@ -36,12 +36,22 @@ module hazard (
+   input  logic  wfiM, IntPendingM,
+   // Stall & flush outputs
+   output logic StallF, StallD, StallE, StallM, StallW,
+-  output logic FlushD, FlushE, FlushM, FlushW
++  output logic FlushD, FlushE, FlushM, FlushW,
++
++
++  // XTILE NEW
++  input logic XTileStallM,
++  // XTILE END
++
++  // XREQUANT REGISTER BEGIN
++  input logic XReqBusyE,
++  input logic XReqStallM
++  // XREQUANT REGISTER END
+ );
+ 
+-  logic                                       StallFCause, StallDCause, StallECause, StallMCause, StallWCause;
+-  logic                                       LatestUnstalledD, LatestUnstalledE, LatestUnstalledM, LatestUnstalledW;
+-  logic                                       FlushDCause, FlushECause, FlushMCause, FlushWCause;
++  logic StallFCause, StallDCause, StallECause, StallMCause, StallWCause;
++  logic LatestUnstalledD, LatestUnstalledE, LatestUnstalledM, LatestUnstalledW;
++  logic FlushDCause, FlushECause, FlushMCause, FlushWCause;
+ 
+   logic WFIStallM, WFIInterruptedM;
+ 
+@@ -70,7 +80,9 @@ module hazard (
+   //   However, an active division operation resides in the Execute stage, and when the BP incorrectly mispredicts the divide as a taken branch, the divide must still complete
+   // When a WFI is interrupted and causes a trap, it flushes the rest of the pipeline but not the W stage, because the WFI needs to commit
+   assign FlushDCause = TrapM | RetM | CSRWriteFenceM | BPWrongE;
+-  assign FlushECause = TrapM | RetM | CSRWriteFenceM |(BPWrongE & ~(DivBusyE | FDivBusyE));
++// assign FlushECause = TrapM | RetM | CSRWriteFenceM |(BPWrongE & ~(DivBusyE | FDivBusyE));
++  assign FlushECause = TrapM | RetM | CSRWriteFenceM |(BPWrongE & ~(DivBusyE | FDivBusyE | XReqBusyE));
++
+   assign FlushMCause = TrapM | RetM | CSRWriteFenceM;
+   assign FlushWCause = TrapM & ~WFIInterruptedM;
+ 
+@@ -84,8 +96,15 @@ module hazard (
+   //    A trap could be asserted at the start of a IFU/LSU stall, and should flush the memory operation
+   assign StallFCause = 1'b0;
+   assign StallDCause = (StructuralStallD | FPUStallD) & ~FlushDCause;
+-  assign StallECause = (DivBusyE | FDivBusyE) & ~FlushECause;
+-  assign StallMCause = WFIStallM & ~FlushMCause;
++  // assign StallECause = (DivBusyE | FDivBusyE) & ~FlushECause;
++  assign StallECause = (DivBusyE | FDivBusyE | XReqBusyE) & ~FlushECause;
++
++  // assign StallMCause = WFIStallM & ~FlushMCause;
++  
++  // XTILE & XREQUANT NEW
++  assign StallMCause = (WFIStallM | XTileStallM | XReqStallM) & ~FlushMCause;
++  // XTILE END
++
+   // Need to gate IFUStallF when the equivalent FlushFCause = FlushDCause = 1.
+   // assign StallWCause = ((IFUStallF & ~FlushDCause) | LSUStallM) & ~FlushWCause;
+   // Because FlushWCause is a strict subset of FlushDCause, FlushWCause is factored out.
+diff --git a/src/ieu/controller.sv b/src/ieu/controller.sv
+index 6c7bd681c..c78de4e24 100644
+--- a/src/ieu/controller.sv
++++ b/src/ieu/controller.sv
+@@ -89,7 +89,22 @@ module controller import cvw::*;  #(parameter cvw_t P) (
+   output logic        CSRWriteFenceM,          // CSR write or fence instruction; needs to flush the following instructions
+   output logic [4:0]  RdE, RdM,                // Pipelined destination registers
+   // Forwarding controls
+-  output logic [4:0]  RdW                      // Register destinations in Execute, Memory, or Writeback stage
++  output logic [4:0]  RdW,                      // Register destinations in Execute, Memory, or Writeback stage
++
++  // XTILE NEW
++  // XTILE operation flags in Memory stage
++  output logic XTileCfgM,
++  output logic XTileSetABM,
++  output logic XTileSetCM,
++  output logic XTileSetZPM,
++  output logic XTileRunM,
++  // XTILE END
++
++  // XREQUANT REGISTER BEGIN
++  output logic        XReqInstrE,
++  output logic        XReqInstrM,
++  output logic [31:0] XReqInsnE
++  // XREQUANT REGISTER END
+ );
+ 
+   logic [4:0] Rs1E;                      // pipelined register sources
+@@ -162,6 +177,71 @@ module controller import cvw::*;  #(parameter cvw_t P) (
+   logic        FunctCZeroD;                    // Funct7 and Funct3 indicate czero.* (not including Op check)
+   logic        BUW64D;                         // Indicates if it is a .uw type B instruction in Decode Stage
+ 
++
++// XTILE NEW
++logic XTileInstrD;
++logic XTileCfgD;
++logic XTileSetABD;
++logic XTileSetCD;
++logic XTileSetZPD;
++logic XTileRunD;
++logic XTileUsesRs1D;
++logic XTileUsesRs2D;
++
++
++logic XTileCfgE;
++logic XTileSetABE;
++logic XTileSetCE;
++logic XTileSetZPE;
++logic XTileRunE;
++
++logic [4:0] w_xtile_control_d;
++
++
++xtile_decoder u_xtile_decoder (
++  .i_instr(InstrD),
++  .i_instr_valid(InstrValidD && (P.XLEN == 64)),
++
++  .o_is_xtile(XTileInstrD),
++
++  .o_cfg(XTileCfgD),
++  .o_set_ab(XTileSetABD),
++  .o_set_c(XTileSetCD),
++  .o_set_zp(XTileSetZPD),
++  .o_run(XTileRunD),
++
++  .o_uses_rs1(XTileUsesRs1D),
++  .o_uses_rs2(XTileUsesRs2D)
++);
++
++// XTILE END
++
++// XREQUANT REGISTER BEGIN
++logic XReqLegalD;
++logic XReqInstrD;
++logic XReqScalarD;
++logic XReqP2D;
++
++logic       unused_xreq_opcode_d;
++logic       unused_xreq_cfg_d;
++logic       unused_xreq_set_zp_d;
++logic [4:0] unused_xreq_rd_d;
++
++xrequant_reg_decode u_xrequant_reg_decode (
++    .i_insn(InstrD),
++    .o_custom_opcode(unused_xreq_opcode_d),
++    .o_legal(XReqLegalD),
++    .o_cfg(unused_xreq_cfg_d),
++    .o_set_zp(unused_xreq_set_zp_d),
++    .o_scalar(XReqScalarD),
++    .o_p2(XReqP2D),
++    .o_rd(unused_xreq_rd_d)
++);
++
++assign XReqInstrD = InstrValidD && (P.XLEN == 64) && XReqLegalD;
++// XREQUANT REGISTER END
++
++
+   // Extract fields
+   assign OpD     = InstrD[6:0];
+   assign Funct3D = InstrD[14:12];
+@@ -303,6 +383,25 @@ module controller import cvw::*;  #(parameter cvw_t P) (
+                    else if (CSRFunctD)
+                       ControlsD = `CTRLW'b1_000_00_00_010_0_0_0_0_0_1_0_0_0_00_0_0; // csrs
+                   end
++
++      // XTILE NEW
++      7'b0001011: begin // custom-0
++          if (XTileInstrD) begin
++              ControlsD = '0;
++          end
++      end
++      // XTILE END
++
++      // XREQUANT REGISTER BEGIN
++      7'b1011011: begin // custom-2: 0x5b
++          if (XReqInstrD) begin
++              ControlsD = '0;
++
++              // Only scalar and P2 write a CPU register.
++              ControlsD[`CTRLW-1] = XReqScalarD || XReqP2D;
++          end
++      end
++      // XREQUANT REGISTER END
+     endcase
+   end
+   /* verilator lint_on CASEINCOMPLETE */
+@@ -433,6 +532,42 @@ module controller import cvw::*;  #(parameter cvw_t P) (
+   flopenrc #(45) controlregE(clk, reset, FlushE, ~StallE,
+                            {ALUSelectD, RegWriteD, ResultSrcD, MemRWD, JumpD, BranchD, ALUSrcAD, ALUSrcBD, ALUResultSrcD, CSRReadD, CSRWriteD, PrivilegedD, Funct3D, Funct7D, W64D, BUW64D, SubArithD, MDUD, AtomicD, InvalidateICacheD, FlushDCacheD, FenceD, CMOpD, IFUPrefetchD, LSUPrefetchD, CZeroD, InstrValidD},
+                            {ALUSelectE, IEURegWriteE, ResultSrcE, MemRWE, JumpE, BranchE, ALUSrcAE, ALUSrcBE, ALUResultSrcE, CSRReadE, CSRWriteE, PrivilegedE, Funct3E, Funct7E, W64E, UW64E, SubArithE, MDUE, AtomicE, InvalidateICacheE, FlushDCacheE, FenceE, CMOpE, IFUPrefetchE, LSUPrefetchE, CZeroE, InstrValidE});
++
++
++  // XTILE NEW
++  // Suppress XTILE controls if Decode reports an illegal instruction.
++  assign w_xtile_control_d = IllegalIEUFPUInstrD
++                            ? 5'b00000
++                            : {XTileCfgD,
++                                XTileSetABD,
++                                XTileSetCD,
++                                XTileSetZPD,
++                                XTileRunD};
++
++  // Carry XTILE operation flags from Decode to Execute.
++  flopenrc #(5) xtilecontrolregE (
++      clk,
++      reset,
++      FlushE,
++      ~StallE,
++      w_xtile_control_d,
++      {XTileCfgE, XTileSetABE, XTileSetCE, XTileSetZPE, XTileRunE}
++  );
++
++  // XTILE END
++
++  // XREQUANT REGISTER BEGIN
++  flopenrc #(33) xreqcontrolregE (
++      clk,
++      reset,
++      FlushE,
++      ~StallE,
++      {XReqInstrD && !IllegalIEUFPUInstrD, InstrD},
++      {XReqInstrE, XReqInsnE}
++  );
++
++  // XREQUANT REGISTER END
++
+   flopenrc #(5)  Rs1EReg(clk, reset, FlushE, ~StallE, Rs1D, Rs1E);
+   flopenrc #(5)  Rs2EReg(clk, reset, FlushE, ~StallE, Rs2D, Rs2E);
+   flopenrc #(5)  RdEReg(clk, reset, FlushE, ~StallE, RdD, RdE);
+@@ -457,6 +592,29 @@ module controller import cvw::*;  #(parameter cvw_t P) (
+   flopenrc #(25) controlregM(clk, reset, FlushM, ~StallM,
+                          {RegWriteE, ResultSrcE, MemRWE, CSRReadE, CSRWriteE, PrivilegedE, Funct3E, FWriteIntE, AtomicE, InvalidateICacheE, FlushDCacheE, FenceE, InstrValidE, IntDivE, CMOpE, LSUPrefetchE},
+                          {RegWriteM, ResultSrcM, MemRWM, CSRReadM, CSRWriteM, PrivilegedM, Funct3M, FWriteIntM, AtomicM, InvalidateICacheM, FlushDCacheM, FenceM, InstrValidM, IntDivM, CMOpM, LSUPrefetchM});
++
++  // XTILE NEW
++  flopenrc #(5) xtilecontrolregM (
++      clk,
++      reset,
++      FlushM,
++      ~StallM,
++      {XTileCfgE, XTileSetABE, XTileSetCE, XTileSetZPE, XTileRunE},
++      {XTileCfgM, XTileSetABM, XTileSetCM, XTileSetZPM, XTileRunM}
++  );
++  // XTILE END
++
++  // XREQUANT REGISTER BEGIN
++  flopenrc #(1) xreqcontrolregM (
++      clk,
++      reset,
++      FlushM,
++      ~StallM,
++      XReqInstrE,
++      XReqInstrM
++  );
++  // XREQUANT REGISTER END
++  
+   flopenrc #(5)  RdMReg(clk, reset, FlushM, ~StallM, RdE, RdM);
+ 
+   // Writeback stage pipeline control register
+diff --git a/src/ieu/datapath.sv b/src/ieu/datapath.sv
+index b910859f9..2852ea40c 100644
+--- a/src/ieu/datapath.sv
++++ b/src/ieu/datapath.sv
+@@ -72,8 +72,13 @@ module datapath import cvw::*;  #(parameter cvw_t P) (
+   input  logic [P.XLEN-1:0] CSRReadValW,             // CSR read result
+   input  logic [P.XLEN-1:0] MDUResultW,              // MDU (Multiply/divide unit) result
+   input  logic [P.XLEN-1:0] FIntDivResultW,          // FPU's integer divide result
+-  input  logic [4:0]        RdW                      // Destination register
++  input  logic [4:0]        RdW,                      // Destination register
+    // Hazard Unit signals
++
++  // XREQUANT REGISTER BEGIN
++  input  logic              XReqInstrE,
++  input  logic [P.XLEN-1:0] XReqResultE
++  // XREQUANT REGISTER END
+ );
+ 
+   // Fetch stage signals
+@@ -86,6 +91,13 @@ module datapath import cvw::*;  #(parameter cvw_t P) (
+   logic [P.XLEN-1:0] SrcAE, SrcBE;                   // ALU operands
+   logic [P.XLEN-1:0] ALUResultE, AltResultE, IEUResultE; // ALU result, Alternative result (ImmExtE or PC+4), result of execution stage
+   logic [P.XLEN-1:0] IEUAdrRawE;                     // ALU sum before clearing bit 0 of a jump target
++
++  // XREQUANT REGISTER BEGIN
++  logic [P.XLEN-1:0] SelectedIEUResultE;
++  // XREQUANT REGISTER END
++
++
++
+   // Memory stage signals
+   logic [P.XLEN-1:0] IEUResultM;                     // Result from execution stage
+   logic [P.XLEN-1:0] IFResultM;                      // Result from either IEU or single-cycle FPU op writing an integer register
+@@ -117,9 +129,20 @@ module datapath import cvw::*;  #(parameter cvw_t P) (
+   mux2  #(P.XLEN)  altresultmux(ImmExtE, PCLinkE, JumpE, AltResultE);
+   mux2  #(P.XLEN)  ieuresultmux(ALUResultE, AltResultE, ALUResultSrcE, IEUResultE);
+ 
++  // XREQUANT REGISTER BEGIN
++  mux2 #(P.XLEN) xreqresultmuxE (
++      IEUResultE,
++      XReqResultE,
++      XReqInstrE,
++      SelectedIEUResultE
++  );
++  // XREQUANT REGISTER END
++
+   // Memory stage pipeline register
+   flopenrc #(P.XLEN) SrcAMReg(clk, reset, FlushM, ~StallM, SrcAE, SrcAM);
+-  flopenrc #(P.XLEN) IEUResultMReg(clk, reset, FlushM, ~StallM, IEUResultE, IEUResultM);
++  // flopenrc #(P.XLEN) IEUResultMReg(clk, reset, FlushM, ~StallM, IEUResultE, IEUResultM);
++  flopenrc #(P.XLEN) IEUResultMReg(clk, reset, FlushM, ~StallM, SelectedIEUResultE, IEUResultM
++  );
+   flopenrc #(P.XLEN) WriteDataMReg(clk, reset, FlushM, ~StallM, ForwardedSrcBE, WriteDataM);
+ 
+   // Writeback stage pipeline register and logic
+diff --git a/src/ieu/ieu.sv b/src/ieu/ieu.sv
+index 75177e79c..e72727e66 100644
+--- a/src/ieu/ieu.sv
++++ b/src/ieu/ieu.sv
+@@ -78,7 +78,23 @@ module ieu import cvw::*;  #(parameter cvw_t P) (
+   output logic              LoadStallD,                      // Structural stalls for load, sent to performance counters
+   output logic              StoreStallD,                     // load after store hazard
+   output logic              CSRReadM, CSRWriteM, PrivilegedM,// CSR read, CSR write, is privileged instruction
+-  output logic              CSRWriteFenceM                   // CSR write or fence instruction needs to flush subsequent instructions
++  output logic              CSRWriteFenceM,                   // CSR write or fence instruction needs to flush subsequent instructions
++
++  // XTILE NEW
++  // XTILE operation flags in Memory stage
++  output logic XTileCfgM,
++  output logic XTileSetABM,
++  output logic XTileSetCM,
++  output logic XTileSetZPM,
++  output logic XTileRunM,
++  // XTILE END
++
++  // XREQUANT REGISTER BEGIN
++  output logic              XReqInstrE,
++  output logic              XReqInstrM,
++  output logic [31:0]       XReqInsnE,
++  input  logic [P.XLEN-1:0] XReqResultE
++  // XREQUANT REGISTER END
+ );
+ 
+   logic [2:0] ImmSrcD;                                       // Select type of immediate extension
+@@ -118,7 +134,22 @@ module ieu import cvw::*;  #(parameter cvw_t P) (
+     .StallM, .FlushM, .MemRWE, .MemRWM, .CSRReadM, .CSRWriteM, .PrivilegedM, .AtomicM, .Funct3M,
+     .FlushDCacheM, .InstrValidM, .InstrValidE, .InstrValidD, .FWriteIntM,
+     .StallW, .FlushW, .RegWriteW, .IntDivW, .ResultSrcW, .CSRWriteFenceM, .InvalidateICacheM,
+-    .RdW, .RdE, .RdM);
++    .RdW, .RdE, .RdM,
++    
++    // XTILE NEW
++    .XTileCfgM(XTileCfgM),
++    .XTileSetABM(XTileSetABM),
++    .XTileSetCM(XTileSetCM),
++    .XTileSetZPM(XTileSetZPM),
++    .XTileRunM(XTileRunM),
++    // XTILE END
++
++    // XREQUANT REGISTER BEGIN
++    .XReqInstrE(XReqInstrE),
++    .XReqInstrM(XReqInstrM),
++    .XReqInsnE (XReqInsnE)
++    // XREQUANT REGISTER END
++    );
+ 
+   datapath #(P) dp(
+     .clk, .reset, .ImmSrcD, .InstrD, .Rs1D, .Rs2D, .Rs2E, .StallE, .FlushE, .ForwardAE, .ForwardBE, .W64E, .UW64E, .SubArithE,
+@@ -126,5 +157,10 @@ module ieu import cvw::*;  #(parameter cvw_t P) (
+     .PCE, .PCLinkE, .FlagsE, .IEUAdrE, .ForwardedSrcAE, .ForwardedSrcBE, .BSelectE, .ZBBSelectE, .BALUControlE, .BMUActiveE, .CZeroE,
+     .StallM, .FlushM, .FWriteIntM, .FIntResM, .SrcAM, .WriteDataM, .FCvtIntW,
+     .StallW, .FlushW, .RegWriteW, .IntDivW, .SquashSCW, .ResultSrcW, .ReadDataW, .FCvtIntResW,
+-    .CSRReadValW, .MDUResultW, .FIntDivResultW, .RdW);
++    .CSRReadValW, .MDUResultW, .FIntDivResultW, .RdW,
++    // XREQUANT REGISTER BEGIN
++    .XReqInstrE (XReqInstrE),
++    .XReqResultE(XReqResultE)
++    // XREQUANT REGISTER END
++    );
+ endmodule
+diff --git a/src/privileged/csr.sv b/src/privileged/csr.sv
+index 077e754dc..124f303d3 100644
+--- a/src/privileged/csr.sv
++++ b/src/privileged/csr.sv
+@@ -143,7 +143,7 @@ module csr import cvw::*;  #(parameter cvw_t P) (
+     else case (CauseM)
+       12, 1:                  NextFaultXtvalM = PCSpillM;  // Instruction page/access faults report the faulting half of a spilled fetch
+       3:                      NextFaultXtvalM = PCM;       // Breakpoint reports the address of the ebreak itself, not the second half of a spilled fetch
+-      2:                      NextFaultXtvalM = {{(P.XLEN-32){1'b0}}, InstrOrigM}; // Illegal instruction fault
++      2, 25:                  NextFaultXtvalM = {{(P.XLEN-32){1'b0}}, InstrOrigM}; // Illegal instruction fault
+       0, 4, 6, 13, 15, 5, 7:  NextFaultXtvalM = IEUAdrxTvalM; // Instruction misaligned, Load/Store Misaligned/page/access faults
+       default:                NextFaultXtvalM = '0; // Ecall, interrupts
+     endcase
+diff --git a/src/privileged/privileged.sv b/src/privileged/privileged.sv
+index 4c1453d05..e05b2f8bd 100644
+--- a/src/privileged/privileged.sv
++++ b/src/privileged/privileged.sv
+@@ -98,7 +98,18 @@ module privileged import cvw::*;  #(parameter cvw_t P) (
+   input  logic              InvalidateICacheM,                              // fence instruction
+   output logic              BigEndianM,                                     // Use big endian in current privilege mode
+   // Fault outputs
+-  output logic              wfiM, IntPendingM                               // Stall in Memory stage for WFI until interrupt pending or timeout
++  output logic              wfiM, IntPendingM,                       // Stall in Memory stage for WFI until interrupt pending or timeout,
++
++
++  // XTILE NEW
++  input logic       XTileFaultM,
++  input logic [4:0] XTileFaultCauseM,
++  // XTILE END
++
++  // XREQUANT REGISTER BEGIN
++  input logic       XReqFaultM,
++  input logic [4:0] XReqFaultCauseM
++  // XREQUANT REGISTER END
+ );
+ 
+   logic [4:0]               CauseM;                                         // trap cause
+@@ -164,5 +175,15 @@ module privileged import cvw::*;  #(parameter cvw_t P) (
+     .LoadPageFaultM, .StoreAmoPageFaultM, .PrivilegeModeW,
+     .MIP_REGW, .MIE_REGW, .MIDELEG_REGW, .MEDELEG_REGW, .STATUS_MIE, .STATUS_SIE,
+     .InstrValidM, .CommittedM, .CommittedF,
+-    .TrapM, .wfiM, .wfiW, .InterruptM, .ExceptionM, .IntPendingM, .DelegateM, .CauseM);
++    .TrapM, .wfiM, .wfiW, .InterruptM, .ExceptionM, .IntPendingM, .DelegateM, .CauseM,
++    
++    
++    .XTileFaultM      (XTileFaultM),
++    .XTileFaultCauseM (XTileFaultCauseM),
++
++    // XREQUANT REGISTER BEGIN
++    .XReqFaultM      (XReqFaultM),
++    .XReqFaultCauseM (XReqFaultCauseM)
++    // XREQUANT REGISTER END
++    );
+ endmodule
+diff --git a/src/privileged/trap.sv b/src/privileged/trap.sv
+index 50aadec09..78c1feb21 100644
+--- a/src/privileged/trap.sv
++++ b/src/privileged/trap.sv
+@@ -45,7 +45,17 @@ module trap import cvw::*;  #(parameter cvw_t P) (
+   output logic                 ExceptionM,                                      // exception is occurring
+   output logic                 IntPendingM,                                     // Interrupt is pending, might occur if enabled
+   output logic                 DelegateM,                                       // Delegate trap to supervisor handler
+-  output logic [4:0]           CauseM                                           // trap cause
++  output logic [4:0]           CauseM,                                           // trap cause
++
++  // XTILE NEW
++  input logic       XTileFaultM,
++  input logic [4:0] XTileFaultCauseM,
++  // XTILE END
++
++  // XREQUANT REGISTER BEGIN
++  input logic       XReqFaultM,
++  input logic [4:0] XReqFaultCauseM
++  // XREQUANT REGISTER END
+ );
+ 
+   logic                        MIntGlobalEnM, SIntGlobalEnM;                    // Global interrupt enables
+@@ -53,6 +63,18 @@ module trap import cvw::*;  #(parameter cvw_t P) (
+   logic                        BothInstrAccessFaultM, BothInstrPageFaultM;      // instruction or HPTW ITLB fill caused an Instruction Access Fault
+   logic [11:0]                 PendingIntsM, ValidIntsM, EnabledIntsM;          // interrupts are pending, valid, or enabled
+ 
++  // XTILE NEW
++  logic XTileExceptionM;
++
++  assign XTileExceptionM = InstrValidM && XTileFaultM;
++  // XTILE END
++
++  // XREQUANT REGISTER BEGIN
++  logic XReqExceptionM;
++
++  assign XReqExceptionM = InstrValidM && XReqFaultM;
++  // XREQUANT REGISTER END
++
+   ///////////////////////////////////////////
+   // Determine pending enabled interrupts
+   // interrupt if any sources are pending
+@@ -69,8 +91,9 @@ module trap import cvw::*;  #(parameter cvw_t P) (
+   assign ValidIntsM    = Committed ? '0 : EnabledIntsM;
+   assign InterruptM    = (|ValidIntsM) & InstrValidM & (~wfiM | wfiW); // suppress interrupt if the memory system has partially processed a request. Delay interrupt until wfi is in the W stage.
+   // wfiW is to support possible but unlikely back to back wfi instructions. wfiM would be high in the M stage, while also in the W stage.
+-  assign DelegateM     = P.S_SUPPORTED & (InterruptM ? MIDELEG_REGW[CauseM[3:0]] : MEDELEG_REGW[CauseM[3:0]]) &
+-                     (PrivilegeModeW == P.U_MODE | PrivilegeModeW == P.S_MODE);
++  // assign DelegateM     = P.S_SUPPORTED & (InterruptM ? MIDELEG_REGW[CauseM[3:0]] : MEDELEG_REGW[CauseM[3:0]]) &
++  //                    (PrivilegeModeW == P.U_MODE | PrivilegeModeW == P.S_MODE);
++  assign DelegateM = P.S_SUPPORTED && !CauseM[4] && (PrivilegeModeW == P.U_MODE || PrivilegeModeW == P.S_MODE) && (InterruptM ? MIDELEG_REGW[CauseM[3:0]] : MEDELEG_REGW[CauseM[3:0]]);
+ 
+   ///////////////////////////////////////////
+   // Trigger Traps
+@@ -86,7 +109,8 @@ module trap import cvw::*;  #(parameter cvw_t P) (
+                       LoadMisalignedFaultM | StoreAmoMisalignedFaultM |
+                       BothInstrPageFaultM | LoadPageFaultM | StoreAmoPageFaultM |
+                       BreakpointFaultM | EcallFaultM |
+-                      LoadAccessFaultM | StoreAmoAccessFaultM;
++                      LoadAccessFaultM | StoreAmoAccessFaultM |
++                      XTileExceptionM | XReqExceptionM;
+   // coverage on
+   assign TrapM = (ExceptionM & ~CommittedF) | InterruptM;
+ 
+@@ -123,5 +147,11 @@ module trap import cvw::*;  #(parameter cvw_t P) (
+     else if (LoadAccessFaultM)                                CauseM = 5'd5;
+     else if (StoreAmoMisalignedFaultM & P.ZICCLSM_SUPPORTED)  CauseM = 5'd6; // See priority in Privileged Spec 3.1.15
+     else if (LoadMisalignedFaultM & P.ZICCLSM_SUPPORTED)      CauseM = 5'd4;
++    // XTILE NEW
++    else if (XTileExceptionM) 
++    CauseM = XTileFaultCauseM;
++    // XTILE END
++    else if (XReqExceptionM)
++      CauseM = XReqFaultCauseM;
+     else                                                      CauseM = 5'd0;
+ endmodule
+diff --git a/src/wally/wallypipelinedcore.sv b/src/wally/wallypipelinedcore.sv
+index f398dc2ca..5d0d2e0b6 100644
+--- a/src/wally/wallypipelinedcore.sv
++++ b/src/wally/wallypipelinedcore.sv
+@@ -45,13 +45,49 @@ module wallypipelinedcore import cvw::*; #(parameter cvw_t P) (
+    output logic [3:0]            HPROT,
+    output logic [1:0]            HTRANS,
+    output logic                  HMASTLOCK,
+-   input  logic                  ExternalStall
++   input  logic                  ExternalStall,
++
++  // XTILE NEW
++   // XTILE operation flags in Memory stage
++  output logic XTileCfgM,
++  output logic XTileSetABM,
++  output logic XTileSetCM,
++  output logic XTileSetZPM,
++  output logic XTileRunM,
++
++  // XTILE source-register values in Memory stage
++  output logic [P.XLEN-1:0] XTileSrc1M,
++  output logic [P.XLEN-1:0] XTileSrc2M,
++  output logic XTileSetupIssueM,
++
++  // XTILE execution handshake
++  output logic XTileStartM,
++  input  logic XTileBusy,
++  input  logic XTileDone,
++  input  logic XTileError,
++
++  input logic [4:0]        XTileErrorCause,
++  input logic [P.XLEN-1:0] XTileErrorTval
++  // XTILE END
+ );
+ 
+   logic                          StallF, StallD, StallE, StallM, StallW;
+   logic                          FlushD, FlushE, FlushM, FlushW;
+   logic                          TrapM, RetM;
+ 
++  // XREQUANT REGISTER BEGIN
++  logic XReqInstrE;
++  logic XReqInstrM;
++  logic [31:0] XReqInsnE;
++
++  logic [P.XLEN-1:0] XReqResultE;
++  logic XReqBusyE;
++  logic XReqStallM;
++
++  logic XReqFaultM;
++  logic [4:0] XReqFaultCauseM;
++  // XREQUANT REGISTER END
++
+   //  signals that must connect through DP
+   logic                          IntDivE, W64E;
+   logic                          CSRReadM, CSRWriteM, PrivilegedM;
+@@ -172,6 +208,40 @@ module wallypipelinedcore import cvw::*; #(parameter cvw_t P) (
+   logic                          DCacheStallM, ICacheStallF;
+   logic                          wfiM, IntPendingM;
+ 
++  // XTILE NEW
++  logic XTileStallM;
++  logic XTileFaultM;
++
++  logic LSUCommittedM;
++  logic XTileCommittedM;
++
++  logic [4:0]        r_xtile_error_cause;
++  logic [P.XLEN-1:0] r_xtile_error_tval;
++
++  
++
++  typedef enum logic [1:0] {
++    XT_RUN_IDLE,
++    XT_RUN_WAIT,
++    XT_RUN_FINISH,
++    XT_RUN_FAULT
++  } xtile_run_state_t;
++
++  xtile_run_state_t r_xtile_run_state;
++  xtile_run_state_t w_xtile_run_state;
++
++
++  always_ff @(posedge clk) begin
++      if (reset) begin
++          r_xtile_run_state <= XT_RUN_IDLE;
++      end else begin
++          r_xtile_run_state <= w_xtile_run_state;
++      end
++  end
++
++  
++  // XTILE END
++
+   // instruction fetch unit: PC, branch prediction, instruction cache
+   ifu #(P) ifu(.clk, .reset,
+     .StallF, .StallD, .StallE, .StallM, .StallW, .FlushD, .FlushE, .FlushM, .FlushW,
+@@ -219,13 +289,131 @@ module wallypipelinedcore import cvw::*; #(parameter cvw_t P) (
+      // hazards
+      .StallD, .StallE, .StallM, .StallW, .FlushD, .FlushE, .FlushM, .FlushW,
+      .StructuralStallD, .LoadStallD, .StoreStallD, .PCSrcE,
+-     .CSRReadM, .CSRWriteM, .PrivilegedM, .CSRWriteFenceM, .InvalidateICacheM);
++     .CSRReadM, .CSRWriteM, .PrivilegedM, .CSRWriteFenceM, .InvalidateICacheM,
++     
++     // XTILE NEW
++    .XTileCfgM(XTileCfgM),
++    .XTileSetABM(XTileSetABM),
++    .XTileSetCM(XTileSetCM),
++    .XTileSetZPM(XTileSetZPM),
++    .XTileRunM(XTileRunM),
++
++    // XREQUANT REGISTER BEGIN
++    .XReqInstrE (XReqInstrE),
++    .XReqInstrM (XReqInstrM),
++    .XReqInsnE  (XReqInsnE),
++    .XReqResultE(XReqResultE)
++    // XREQUANT REGISTER END
++    
++     );
++    assign XTileSrc1M = SrcAM;
++    assign XTileSrc2M = WriteDataM;
++    // Allow a setup-register update when the instruction can advance.
++    // assign XTileSetupIssueM =
++    //     !reset &&
++    //     InstrValidM &&
++    //     !StallM &&
++    //     !FlushM &&
++    //     !TrapM &&
++    //     (XTileCfgM   ||
++    //     XTileSetABM ||
++    //     XTileSetCM  ||
++    //     XTileSetZPM);
++
++    assign XTileSetupIssueM =
++        !reset &&
++        InstrValidM &&
++        !StallM &&
++        !TrapM &&
++        (XTileCfgM   ||
++         XTileSetABM ||
++         XTileSetCM  ||
++         XTileSetZPM);
++
++    always_comb begin
++    w_xtile_run_state = r_xtile_run_state;
++
++    XTileStartM = 1'b0;
++    XTileStallM = 1'b0;
++    XTileFaultM = 1'b0;
++
++    case (r_xtile_run_state)
++        XT_RUN_IDLE: begin
++            if (!reset && InstrValidM && XTileRunM) begin
++                XTileStallM = 1'b1;
++                if (!StallW && !FlushM &&
++                    !TrapM && !XTileBusy &&
++                    !LSUCommittedM && !CommittedF) begin
++                    XTileStartM = 1'b1;
++                    w_xtile_run_state = XT_RUN_WAIT;
++                end
++            end
++        end
++
++        XT_RUN_WAIT: begin
++            XTileStallM = 1'b1;
++
++            if (XTileError)
++                w_xtile_run_state = XT_RUN_FAULT;
++            else if (XTileDone)
++                w_xtile_run_state = XT_RUN_FINISH;
++        end
++
++        XT_RUN_FINISH: begin
++            // Remove our stall; wait for other stalls to clear.
++            if (TrapM || !StallW)
++                w_xtile_run_state = XT_RUN_IDLE;
++        end
++
++        XT_RUN_FAULT: begin
++            XTileStallM = 1'b1;
++            XTileFaultM = 1'b1;
++
++            // Retain the fault until CPU trap handling takes over.
++            if (TrapM)
++                w_xtile_run_state = XT_RUN_IDLE;
++        end
++
++        default: begin
++            w_xtile_run_state = XT_RUN_IDLE;
++        end
++        endcase
++    end
++
++
++    // Once RUN starts, defer interrupts until it completes or faults.
++    assign XTileCommittedM =
++        (r_xtile_run_state == XT_RUN_WAIT)   ||
++        (r_xtile_run_state == XT_RUN_FINISH) ||
++        (r_xtile_run_state == XT_RUN_FAULT);
++
++    // Preserve the existing LSU protection.
++    assign CommittedM = LSUCommittedM || XTileCommittedM;
++
++
++    always_ff @(posedge clk) begin
++        if (reset) begin
++            r_xtile_error_cause <= '0;
++            r_xtile_error_tval  <= '0;
++        end else if (XTileStartM) begin
++            r_xtile_error_cause <= '0;
++            r_xtile_error_tval  <= '0;
++        end else if ((r_xtile_run_state == XT_RUN_WAIT) && XTileError) begin
++            r_xtile_error_cause <= XTileErrorCause;
++            r_xtile_error_tval  <= XTileErrorTval;
++        end
++    end
++    // XTILE END
+ 
+   lsu #(P) lsu(
+     .clk, .reset, .StallM, .FlushM, .StallW, .FlushW,
+     // CPU interface
+     .MemRWE, .MemRWM, .Funct3M, .Funct7M(InstrM[31:25]), .AtomicM,
+-    .CommittedM, .DCacheMiss, .DCacheAccess, .SquashSCW,
++    // XTILE NEW
++    // .CommittedM, 
++    .CommittedM (LSUCommittedM),
++    .DCacheMiss, .DCacheAccess, .SquashSCW,
++    // XTILE END
+     .FpLoadStoreM, .FWriteDataM, .IEUAdrE, .IEUAdrM, .WriteDataM,
+     .ReadDataW, .FlushDCacheM, .CMOpM, .LSUPrefetchM,
+     // connected to ahb (all stay the same)
+@@ -284,7 +472,18 @@ module wallypipelinedcore import cvw::*; #(parameter cvw_t P) (
+     .wfiM, .IntPendingM,
+     // Stall & flush outputs
+     .StallF, .StallD, .StallE, .StallM, .StallW,
+-    .FlushD, .FlushE, .FlushM, .FlushW);
++    .FlushD, .FlushE, .FlushM, .FlushW,
++
++    // XTILE NEW
++    .XTileStallM (XTileStallM),
++    // XTILE END
++
++    // XREQUANT REGISTER BEGIN
++    .XReqBusyE (XReqBusyE),
++    .XReqStallM(XReqStallM)
++    // XREQUANT REGISTER END
++    
++    );
+ 
+   // privileged unit
+   if (P.ZICSR_SUPPORTED) begin : priv
+@@ -308,7 +507,16 @@ module wallypipelinedcore import cvw::*; #(parameter cvw_t P) (
+       .PrivilegeModeW, .SATP_REGW,
+       .STATUS_MXR, .STATUS_SUM, .STATUS_MPRV, .STATUS_MPP, .STATUS_FS,
+       .PMPCFG_ARRAY_REGW, .PMPADDR_ARRAY_REGW,
+-      .FRM_REGW, .ENVCFG_CBE, .ENVCFG_PBMTE, .ENVCFG_ADUE, .wfiM, .IntPendingM, .BigEndianM);
++      .FRM_REGW, .ENVCFG_CBE, .ENVCFG_PBMTE, .ENVCFG_ADUE, .wfiM, .IntPendingM, .BigEndianM,
++      
++      .XTileFaultM      (XTileFaultM),
++      .XTileFaultCauseM (r_xtile_error_cause),
++
++      // XREQUANT REGISTER BEGIN
++      .XReqFaultM      (XReqFaultM),
++      .XReqFaultCauseM (XReqFaultCauseM)
++      // XREQUANT REGISTER END
++      );
+   end else begin
+     assign {CSRReadValW, PrivilegeModeW,
+             SATP_REGW, STATUS_MXR, STATUS_SUM, STATUS_MPRV, STATUS_MPP, STATUS_FS, FRM_REGW,
+@@ -329,6 +537,45 @@ module wallypipelinedcore import cvw::*; #(parameter cvw_t P) (
+     assign DivBusyE   = 1'b0;
+   end
+ 
++  // XREQUANT REGISTER BEGIN
++  if (P.XLEN == 64) begin : xrequant_reg
++    xrequant_reg_execute u_xrequant_reg_execute (
++      .clk              (clk),
++      .reset            (reset),
++
++      .InstrValidE      (InstrValidE),
++      .InstrValidM      (InstrValidM),
++
++      .XReqInstrE       (XReqInstrE),
++      .XReqInstrM       (XReqInstrM),
++      .XReqInsnE        (XReqInsnE),
++
++      .ForwardedSrcAE   (ForwardedSrcAE),
++      .ForwardedSrcBE   (ForwardedSrcBE),
++      .PCE              (PCE),
++
++      .StallE           (StallE),
++      .StallM           (StallM),
++
++      .TrapM            (TrapM),
++      .RetM             (RetM),
++      .CSRWriteFenceM   (CSRWriteFenceM),
++
++      .XReqBusyE        (XReqBusyE),
++      .XReqResultE      (XReqResultE),
++      .XReqFaultM       (XReqFaultM),
++      .XReqFaultCauseM  (XReqFaultCauseM),
++      .XReqStallM       (XReqStallM)
++    );
++  end else begin : no_xrequant_reg
++    assign XReqBusyE       = 1'b0;
++    assign XReqResultE     = '0;
++    assign XReqFaultM      = 1'b0;
++    assign XReqFaultCauseM = 5'b0;
++    assign XReqStallM      = 1'b0;
++  end
++  // XREQUANT REGISTER END
++
+   // floating point unit
+   if (P.F_SUPPORTED) begin : fpu
+     fpu #(P) fpu(
+diff --git a/src/wally/wallypipelinedsoc.sv b/src/wally/wallypipelinedsoc.sv
+index 0a3f64192..6dbb5564d 100644
+--- a/src/wally/wallypipelinedsoc.sv
++++ b/src/wally/wallypipelinedsoc.sv
+@@ -74,15 +74,273 @@ module wallypipelinedsoc import cvw::*; #(parameter cvw_t P)  (
+   logic [63:0]                MTIME_CLINT;      // from CLINT to CSRs
+   logic                       MExtInt,SExtInt;  // from PLIC
+ 
++  // XTILE NEW
++  // CPU -> XTILE instruction information
++  logic XTileCfgM;
++  logic XTileSetABM;
++  logic XTileSetCM;
++  logic XTileSetZPM;
++  logic XTileRunM;
++
++  logic [P.XLEN-1:0] XTileSrc1M;
++  logic [P.XLEN-1:0] XTileSrc2M;
++  logic XTileSetupIssueM;
++
++  logic w_xtile_cfg_we;
++  logic w_xtile_set_ab_we;
++  logic w_xtile_set_c_we;
++  logic w_xtile_set_zp_we;
++
++  logic [P.XLEN-1:0] r_xtile_a_base;
++  logic [P.XLEN-1:0] r_xtile_bt_base;
++  logic [P.XLEN-1:0] r_xtile_c_base;
++
++  logic r_xtile_ab_written;
++  logic r_xtile_c_written;
++
++  logic signed [31:0] r_xtile_a_zp;
++  logic signed [31:0] r_xtile_b_zp;
++  logic               r_xtile_zp_written;
++
++  logic [63:0] w_xtile_cfg_data;
++
++
++  logic XTileStartM;
++  logic XTileBusy;
++  logic XTileDone;
++  logic XTileError;
++
++  logic [4:0]        XTileErrorCause;
++  logic [P.XLEN-1:0] XTileErrorTval;
++
++
++  // XTILE DMA -> arbiter: address and control
++  logic [P.PA_BITS-1:0] dma_HADDR;
++  logic [1:0]           dma_HTRANS;
++  logic                 dma_HWRITE;
++  logic [2:0]           dma_HSIZE;
++  logic [2:0]           dma_HBURST;
++  logic [3:0]           dma_HPROT;
++  logic                 dma_HMASTLOCK;
++
++  // XTILE DMA -> arbiter: write data
++  logic [P.AHBW-1:0]   dma_HWDATA;
++  logic [P.XLEN/8-1:0] dma_HWSTRB;
++
++  // Arbiter -> XTILE DMA: response
++  logic [P.AHBW-1:0] dma_HRDATA;
++  logic              dma_HREADY;
++  logic              dma_HRESP;
++
++  // CPU EBU -> arbiter
++  logic [P.PA_BITS-1:0] cpu_HADDR;
++  logic [1:0]           cpu_HTRANS;
++  logic                 cpu_HWRITE;
++  logic [2:0]           cpu_HSIZE;
++  logic [2:0]           cpu_HBURST;
++  logic [3:0]           cpu_HPROT;
++  logic                 cpu_HMASTLOCK;
++  logic [P.AHBW-1:0]   cpu_HWDATA;
++  logic [P.XLEN/8-1:0] cpu_HWSTRB;
++
++  // Arbiter -> CPU EBU
++  logic [P.AHBW-1:0] cpu_HRDATA;
++  logic              cpu_HREADY;
++  logic              cpu_HRESP;
++  // XTILE END
++
+   // synchronize reset to SOC clock domain
+   synchronizer resetsync(.clk, .d(reset_ext), .q(reset));
+ 
+   // instantiate processor and internal memories
+   wallypipelinedcore #(P) core(.clk, .reset,
+     .MTimerInt, .MExtInt, .SExtInt, .MSwInt, .MTIME_CLINT,
+-    .HRDATA, .HREADY, .HRESP, .HCLK, .HRESETn, .HADDR, .HWDATA, .HWSTRB,
+-    .HWRITE, .HSIZE, .HBURST, .HPROT, .HTRANS, .HMASTLOCK, .ExternalStall
++    // .HRDATA, .HREADY, .HRESP, .HCLK, .HRESETn, .HADDR, .HWDATA, .HWSTRB,
++    // .HWRITE, .HSIZE, .HBURST, .HPROT, .HTRANS, .HMASTLOCK, .ExternalStall,
++    .HCLK(HCLK),
++    .HRESETn(HRESETn),
++
++    .HADDR(cpu_HADDR),
++    .HWDATA(cpu_HWDATA),
++    .HWSTRB(cpu_HWSTRB),
++    .HWRITE(cpu_HWRITE),
++    .HSIZE(cpu_HSIZE),
++    .HBURST(cpu_HBURST),
++    .HPROT(cpu_HPROT),
++    .HTRANS(cpu_HTRANS),
++    .HMASTLOCK(cpu_HMASTLOCK),
++
++    .HRDATA(cpu_HRDATA),
++    .HREADY(cpu_HREADY),
++    .HRESP(cpu_HRESP),
++
++    .ExternalStall(ExternalStall),
++    // XTILE NEW
++    // XTILE instruction information
++    .XTileCfgM(XTileCfgM),
++    .XTileSetABM(XTileSetABM),
++    .XTileSetCM(XTileSetCM),
++    .XTileSetZPM(XTileSetZPM),
++    .XTileRunM(XTileRunM),
++    .XTileSrc1M(XTileSrc1M),
++    .XTileSrc2M(XTileSrc2M),
++    .XTileSetupIssueM (XTileSetupIssueM),
++    
++    .XTileStartM(XTileStartM),
++    .XTileBusy(XTileBusy),
++    .XTileDone(XTileDone),
++    .XTileError(XTileError),
++
++    .XTileErrorCause (XTileErrorCause),
++    .XTileErrorTval  (XTileErrorTval)
++    // XTILE END
+    );
++  // XTILE NEW
++  assign w_xtile_cfg_we = XTileSetupIssueM && XTileCfgM;
++  assign w_xtile_set_ab_we = XTileSetupIssueM && XTileSetABM;
++  assign w_xtile_set_c_we = XTileSetupIssueM && XTileSetCM;
++  assign w_xtile_set_zp_we = XTileSetupIssueM && XTileSetZPM;
++
++  always_ff @(posedge clk) begin
++      if (reset) begin
++          r_xtile_a_base     <= '0;
++          r_xtile_bt_base    <= '0;
++          r_xtile_c_base     <= '0;
++
++          r_xtile_ab_written <= 1'b0;
++          r_xtile_c_written  <= 1'b0;
++      end else begin
++          if (w_xtile_set_ab_we) begin
++              r_xtile_a_base     <= XTileSrc1M;
++              r_xtile_bt_base    <= XTileSrc2M;
++              r_xtile_ab_written <= 1'b1;
++          end
++
++          if (w_xtile_set_c_we) begin
++              r_xtile_c_base    <= XTileSrc1M;
++              r_xtile_c_written <= 1'b1;
++          end
++      end
++  end
++
++  always_ff @(posedge clk) begin
++      if (reset) begin
++          r_xtile_a_zp       <= '0;
++          r_xtile_b_zp       <= '0;
++          r_xtile_zp_written <= 1'b0;
++      end else begin
++          if (w_xtile_set_zp_we) begin
++              r_xtile_a_zp <= $signed(XTileSrc1M[31:0]);
++              r_xtile_b_zp <= $signed(XTileSrc2M[31:0]);
++
++              r_xtile_zp_written <= 1'b1;
++          end
++      end
++  end
++
++
++  assign w_xtile_cfg_data = 64'(XTileSrc1M);
++
++  xtile_top #(
++      .P(P)
++  ) u_xtile (
++      .clk(clk),
++      .rst_n(~reset),
++
++      // CPU -> configuration register inside XTILE
++      .i_cfg_we(w_xtile_cfg_we),
++      .i_cfg_data_in(w_xtile_cfg_data),
++
++      // CPU -> execution command and saved pointers
++      .i_start(XTileStartM),
++      .i_a_base(r_xtile_a_base[P.PA_BITS-1:0]),
++      .i_bt_base(r_xtile_bt_base[P.PA_BITS-1:0]),
++      .i_c_base(r_xtile_c_base[P.PA_BITS-1:0]),
++
++      .i_a_zp(r_xtile_a_zp),
++      .i_b_zp(r_xtile_b_zp),
++
++      // XTILE -> CPU execution status
++      .o_busy(XTileBusy),
++      .o_done(XTileDone),
++      .o_error(XTileError),
++
++      // XTILE DMA -> arbiter
++      .dma_HADDR(dma_HADDR),
++      .dma_HTRANS(dma_HTRANS),
++      .dma_HWRITE(dma_HWRITE),
++      .dma_HSIZE(dma_HSIZE),
++      .dma_HBURST(dma_HBURST),
++      .dma_HPROT(dma_HPROT),
++      .dma_HMASTLOCK(dma_HMASTLOCK),
++      .dma_HWDATA(dma_HWDATA),
++      .dma_HWSTRB(dma_HWSTRB),
++
++      // Arbiter -> XTILE DMA
++      .dma_HRDATA(dma_HRDATA),
++      .dma_HREADY(dma_HREADY),
++      .dma_HRESP(dma_HRESP)
++  );
++
++
++
++  xtile_ahb_arbiter #(
++    .P(P)
++  ) u_xtile_ahb_arbiter (
++      .clk(clk),
++      .rst_n(~reset),
++
++      // CPU EBU -> arbiter
++      .cpu_HADDR(cpu_HADDR),
++      .cpu_HTRANS(cpu_HTRANS),
++      .cpu_HWRITE(cpu_HWRITE),
++      .cpu_HSIZE(cpu_HSIZE),
++      .cpu_HBURST(cpu_HBURST),
++      .cpu_HPROT(cpu_HPROT),
++      .cpu_HMASTLOCK(cpu_HMASTLOCK),
++      .cpu_HWDATA(cpu_HWDATA),
++      .cpu_HWSTRB(cpu_HWSTRB),
++
++      // Arbiter -> CPU EBU
++      .cpu_HRDATA(cpu_HRDATA),
++      .cpu_HREADY(cpu_HREADY),
++      .cpu_HRESP(cpu_HRESP),
++
++      // XTILE DMA -> arbiter
++      .dma_HADDR(dma_HADDR),
++      .dma_HTRANS(dma_HTRANS),
++      .dma_HWRITE(dma_HWRITE),
++      .dma_HSIZE(dma_HSIZE),
++      .dma_HBURST(dma_HBURST),
++      .dma_HPROT(dma_HPROT),
++      .dma_HMASTLOCK(dma_HMASTLOCK),
++      .dma_HWDATA(dma_HWDATA),
++      .dma_HWSTRB(dma_HWSTRB),
++
++      // Arbiter -> XTILE DMA
++      .dma_HRDATA(dma_HRDATA),
++      .dma_HREADY(dma_HREADY),
++      .dma_HRESP(dma_HRESP),
++
++      // Arbiter -> shared bus toward uncore
++      .HADDR(HADDR),
++      .HTRANS(HTRANS),
++      .HWRITE(HWRITE),
++      .HSIZE(HSIZE),
++      .HBURST(HBURST),
++      .HPROT(HPROT),
++      .HMASTLOCK(HMASTLOCK),
++      .HWDATA(HWDATA),
++      .HWSTRB(HWSTRB),
++
++      // Uncore -> arbiter
++      .HRDATA(HRDATA),
++      .HREADY(HREADY),
++      .HRESP(HRESP)
++  );
++  // XTILE END
++
++   
+ 
+   // instantiate uncore if a bus interface exists
+   if (P.BUS_SUPPORTED) begin : uncoregen // Hack to work around Verilator bug https://github.com/verilator/verilator/issues/4769
+diff --git a/testbench/testbench.sv b/testbench/testbench.sv
+index c1c3ced05..0618867da 100644
+--- a/testbench/testbench.sv
++++ b/testbench/testbench.sv
+@@ -1119,6 +1119,171 @@ test_pmp_coverage #(P) pmp_inst(clk);
+   /* verilator lint_on WIDTHTRUNC */
+   /* verilator lint_on WIDTHEXPAND */
+ 
++// BEGIN XTILE QPROJ SUPPORT V1
++// Configurable version of the existing smoke-test watchdog.
++initial begin : xtile_run_smoke_watchdog
++    string xtile_watchdog_elf;
++    string xtile_watchdog_basename;
++    string xtile_watchdog_prefix;
++    logic [31:0] xtile_watchdog_limit;
++    xtile_watchdog_prefix = "test_xtile_run_";
++    if (!$value$plusargs("XTILE_MAX_CYCLES=%d", xtile_watchdog_limit))
++        xtile_watchdog_limit = 32'd20000;
++    if (xtile_watchdog_limit == 0) $fatal(1, "XTILE watchdog limit must be positive");
++    if ($value$plusargs("ElfFile=%s", xtile_watchdog_elf)) begin
++        xtile_watchdog_basename = xtile_watchdog_elf;
++        for (int index = 0; index < xtile_watchdog_elf.len(); index++) begin
++            if (xtile_watchdog_elf.getc(index) == 8'h2f)
++                xtile_watchdog_basename = xtile_watchdog_elf.substr(index + 1, xtile_watchdog_elf.len() - 1);
++        end
++        if (xtile_watchdog_basename.len() >= xtile_watchdog_prefix.len()) begin
++            if (xtile_watchdog_basename.substr(0, xtile_watchdog_prefix.len()-1) == xtile_watchdog_prefix) begin
++                $display("XTILE watchdog: %0d clock edges", xtile_watchdog_limit);
++                repeat (xtile_watchdog_limit) @(posedge clk);
++                $fatal(1, "XTILE timeout: inspect start/stall/owner/AHB handshake");
++            end
++        end
++    end
++end
++
++// Optional compact trace. Enabled only by +XTILE_COMPACT_TRACE=<path>.
++integer xtile_qproj_trace_fd = 0;
++string xtile_qproj_trace_filename;
++logic [63:0] xtile_qproj_trace_cycle = 64'd0;
++logic [1:0] xtile_qproj_trace_phase = 2'd0;
++logic xtile_qproj_trace_running = 1'b0;
++logic xtile_qproj_trace_pending = 1'b0;
++logic xtile_qproj_trace_seen_reset = 1'b0;
++logic xtile_qproj_trace_wb;
++logic xtile_qproj_trace_keep;
++logic xtile_qproj_trace_bad_hold;
++initial begin : xtile_qproj_compact_trace_init
++    if ($value$plusargs("XTILE_COMPACT_TRACE=%s", xtile_qproj_trace_filename)) begin
++        xtile_qproj_trace_fd = $fopen(xtile_qproj_trace_filename, "w");
++        if (xtile_qproj_trace_fd == 0) $fatal(1, "Cannot open XTILE compact trace");
++        $fdisplay(xtile_qproj_trace_fd, "# XTILE_COMPACT_TRACE_V1");
++        $fdisplay(xtile_qproj_trace_fd, "# fields cycle reset core.TrapM core.StallW core.FlushW core.StallM core.StallF core.StallD core.StallE core.InstrValidM core.PCM core.ieu.dp.RegWriteW core.ieu.dp.RdW core.ieu.dp.ResultW XTileStartM XTileBusy XTileDone XTileError XTileRunM r_xtile_a_base r_xtile_bt_base r_xtile_c_base r_xtile_ab_written r_xtile_c_written r_xtile_zp_written r_xtile_a_zp r_xtile_b_zp u_xtile.w_cfg_written u_xtile.u_cfg_reg.r_cfg_data u_xtile_ahb_arbiter.owner HADDR HTRANS HWRITE HSIZE HBURST HREADY HRESP HRDATA HWDATA HWSTRB u_xtile.w_dma_cmd_valid u_xtile.w_dma_cmd_ready u_xtile.w_dma_cmd_address u_xtile.w_dma_cmd_write u_xtile.w_dma_cmd_size u_xtile.w_dma_cmd_count u_xtile.w_dma_cmd_rows u_xtile.w_dma_cmd_buffer u_xtile.w_dma_cmd_row_stride u_xtile.w_xtile_arr_clear_acc u_xtile.w_c_buf_capture");
++    end
++end
++always @(posedge clk) begin : xtile_qproj_compact_trace_clock
++    if (xtile_qproj_trace_fd != 0) begin
++        if (reset === 1'b1) begin
++            xtile_qproj_trace_seen_reset = 1'b1;
++            xtile_qproj_trace_pending = 1'b0;
++            xtile_qproj_trace_running = 1'b0;
++            xtile_qproj_trace_phase = 2'd0;
++            // Keep absolute clock numbers increasing across any later reset.
++            if (xtile_qproj_trace_cycle != 0) $fatal(1, "Reset during XTILE benchmark trace");
++        end else if ((reset === 1'b0) && xtile_qproj_trace_seen_reset) begin
++            xtile_qproj_trace_cycle = xtile_qproj_trace_cycle + 64'd1;
++            xtile_qproj_trace_wb = dut.core.ieu.dp.RegWriteW && !dut.core.StallW && !dut.core.FlushW;
++            xtile_qproj_trace_bad_hold = (xtile_qproj_trace_running || dut.XTileStartM) &&
++                !(dut.core.StallF && dut.core.StallD && dut.core.StallE && dut.core.StallM &&
++                  dut.XTileRunM && dut.core.InstrValidM);
++            xtile_qproj_trace_keep =
++                (dut.HREADY && (dut.HTRANS[1] || xtile_qproj_trace_pending)) ||
++                dut.XTileStartM || dut.XTileDone || dut.XTileError || dut.core.TrapM ||
++                (dut.u_xtile.w_dma_cmd_valid && dut.u_xtile.w_dma_cmd_ready) ||
++                dut.u_xtile.w_xtile_arr_clear_acc || dut.u_xtile.w_c_buf_capture ||
++                (xtile_qproj_trace_wb && ((dut.core.ieu.dp.RdW == 5'd27) || (xtile_qproj_trace_phase >= 2'd2))) ||
++                xtile_qproj_trace_bad_hold;
++            if (xtile_qproj_trace_keep) begin
++                $fdisplay(xtile_qproj_trace_fd, "%0d %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h",
++                    xtile_qproj_trace_cycle,
++                    dut.reset,
++                    dut.core.TrapM,
++                    dut.core.StallW,
++                    dut.core.FlushW,
++                    dut.core.StallM,
++                    dut.core.StallF,
++                    dut.core.StallD,
++                    dut.core.StallE,
++                    dut.core.InstrValidM,
++                    dut.core.PCM,
++                    dut.core.ieu.dp.RegWriteW,
++                    dut.core.ieu.dp.RdW,
++                    dut.core.ieu.dp.ResultW,
++                    dut.XTileStartM,
++                    dut.XTileBusy,
++                    dut.XTileDone,
++                    dut.XTileError,
++                    dut.XTileRunM,
++                    dut.r_xtile_a_base,
++                    dut.r_xtile_bt_base,
++                    dut.r_xtile_c_base,
++                    dut.r_xtile_ab_written,
++                    dut.r_xtile_c_written,
++                    dut.r_xtile_zp_written,
++                    dut.r_xtile_a_zp,
++                    dut.r_xtile_b_zp,
++                    dut.u_xtile.w_cfg_written,
++                    dut.u_xtile.u_cfg_reg.r_cfg_data,
++                    dut.u_xtile_ahb_arbiter.owner,
++                    dut.HADDR,
++                    dut.HTRANS,
++                    dut.HWRITE,
++                    dut.HSIZE,
++                    dut.HBURST,
++                    dut.HREADY,
++                    dut.HRESP,
++                    dut.HRDATA,
++                    dut.HWDATA,
++                    dut.HWSTRB,
++                    dut.u_xtile.w_dma_cmd_valid,
++                    dut.u_xtile.w_dma_cmd_ready,
++                    dut.u_xtile.w_dma_cmd_address,
++                    dut.u_xtile.w_dma_cmd_write,
++                    dut.u_xtile.w_dma_cmd_size,
++                    dut.u_xtile.w_dma_cmd_count,
++                    dut.u_xtile.w_dma_cmd_rows,
++                    dut.u_xtile.w_dma_cmd_buffer,
++                    dut.u_xtile.w_dma_cmd_row_stride,
++                    dut.u_xtile.w_xtile_arr_clear_acc,
++                    dut.u_xtile.w_c_buf_capture);
++            end
++            if (xtile_qproj_trace_bad_hold) begin
++                $fflush(xtile_qproj_trace_fd);
++                $fatal(1, "CPU released a stage while XTILE RUN was pending");
++            end
++            if (xtile_qproj_trace_wb && dut.core.ieu.dp.RdW == 5'd27) begin
++                if (dut.core.ieu.dp.ResultW == 2) xtile_qproj_trace_phase = 2'd2;
++                if (dut.core.ieu.dp.ResultW == 3) xtile_qproj_trace_phase = 2'd3;
++            end
++            if (dut.HREADY) xtile_qproj_trace_pending = dut.HTRANS[1];
++            if (dut.XTileStartM) xtile_qproj_trace_running = 1'b1;
++            if (dut.XTileDone) xtile_qproj_trace_running = 1'b0;
++        end
++    end
++end
++final begin : xtile_qproj_compact_trace_close
++    if (xtile_qproj_trace_fd != 0) $fclose(xtile_qproj_trace_fd);
++end
++// END XTILE QPROJ SUPPORT V1
++
++// BEGIN XREQR PROFILE SIGNATURE MONITOR
++bit xreqr_profile_enabled;
++logic xreqr_profile_active = 1'b0;
++initial xreqr_profile_enabled = $test$plusargs("XREQR_PROFILE_SIGNATURE");
++always @(posedge clk) begin
++    if (reset) xreqr_profile_active = 1'b0;
++    else if (xreqr_profile_enabled && dut.core.ieu.dp.RegWriteW &&
++             !dut.core.StallW && !dut.core.FlushW) begin
++        if (dut.core.ieu.dp.RdW == 5'd27 &&
++            dut.core.ieu.dp.ResultW == 64'h0000000058514201) begin
++            xreqr_profile_active = 1'b1;
++            $display("XREQR_PROFILE_BEGIN");
++        end else if (dut.core.ieu.dp.RdW == 5'd27 &&
++                     dut.core.ieu.dp.ResultW == 64'h0000000058514202) begin
++            xreqr_profile_active = 1'b0;
++            $display("XREQR_PROFILE_END");
++        end else if (xreqr_profile_active && dut.core.ieu.dp.RdW == 5'd6) begin
++            $display("XREQR_PROFILE_WORD,%016h", dut.core.ieu.dp.ResultW);
++        end
++    end
++end
++// END XREQR PROFILE SIGNATURE MONITOR
++
++
+ endmodule
+ 
+ /* verilator lint_on STMTDLY */

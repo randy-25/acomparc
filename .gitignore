@@ -13,3 +13,12 @@ __pycache__/
 /experiments/block0/qproj/build/
 
 /src/hw/tb/obj_*/
+
+# Register-based XREQUANT generated outputs
+/experiments/xrequant_reg/build/
+/experiments/xrequant_reg/tests/__pycache__/
+/src/hw/tb/xrequant_reg/build/
+
+# Register XREQUANT RTL generated files
+/src/hw/tb/xrequant_reg/__pycache__/
+/experiments/xrequant_reg_rtl/backups/

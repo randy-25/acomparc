@@ -5,7 +5,7 @@
 Presentation Slides = [Click here to go to the folder](PPTSlides/)
 
 ## Description
-This project implements integer inference for TinyStories-3M’s eight transformer blocks on bare-metal RV64IMC. Two custom instructions, XTILE for matrix accumulation and XREQUANT for fixed-point requantization, accelerate the computation. A modified Spike simulator verifies correctness and compares retired-instruction counts against the scalar C implementation.
+This project implements integer inference for TinyStories-3M’s eight transformer blocks on bare-metal RV64IMC. Two custom extensions, XTILE for matrix accumulation and register-based XREQUANT for fixed-point requantization, accelerate the computation. Modified Spike checks correctness and measures retired instructions. CV-Wally with Verilator runs the same inference workload on the integrated RTL.
 
 ## Work Environment
 All the scripts and codes are executed with **Ubuntu 24.04** operating system. 
@@ -38,7 +38,8 @@ The W8A8 TFLite exports contain mixed INT8/FP32 operations. The bare-metal imple
 
 ## Customized Instruction Cycle Comparison
 - [Xtile Instruction Description](docs/xtile.md)
-- [Xrequant Instruction Description](docs/xrequant.md)
+- [Register-based XREQUANT v1 instruction specification](docs/xrequant_register_v1.md)
+- [Current two-cycle XREQUANT RTL implementation](experiments/xrequant_reg/mul2/README.md)
 - [Original Scalar Cycle Analysis](docs/scalar_cycle_analysis.md)
 - [Xtile Based Instruction Rough Analysis](docs/systolic_array_estimation_cycle.md)
 - [Rough Cycle Comparison](docs/comparison_scalar_custom.md)
@@ -51,7 +52,9 @@ project/
 │   ├── sw/                           # Bare-metal RV64IMC C code
 │   │   ├── blocks/                   # Block 0–7 orchestration
 │   │   ├── backends/scalar/           # Scalar projection and requantization
-│   │   └── *.c, *.h                  # Shared kernels and custom-instruction wrappers
+│   │   ├── legacy/xrequant_dma/        # Original buffer-based XREQUANT software
+│   │   └── *.c, *.h                  # Inference kernels, xtile.h, and xrequant_reg.h
+│   ├── hw/                           # XTILE and register-based XREQUANT RTL and tests
 │   └── python/
 │       └── tinystories_integer/      # Integer reference and parameter-export library
 │
@@ -71,6 +74,7 @@ project/
 │
 ├── experiments/
 │   ├── component_tests/              # Individual-stage tests across all eight blocks
+│   ├── xrequant_reg/                 # Register-XREQUANT examples and experiments
 │   ├── block0/
 │   │   ├── qproj/                    # Historical Q-projection experiment and results
 │   │   └── notebooks/                # Original block-0 analysis
@@ -80,6 +84,7 @@ project/
 │
 ├── docs/
 │   ├── numerical_spec.md             # Equations, formats, and requantization rules
+│   ├── xrequant_register_v1.md        # Register-based XREQUANT instruction specification
 │   └── history/inference/            # Historical implementation guides and manifests
 │
 ├── results/
@@ -142,48 +147,107 @@ riscv64-unknown-elf-gcc --version
 riscv64-unknown-elf-objdump --version
 ```
 
-#### CV-Wally runtime
+#### Simulator sources and versions
 
-Clone the [CV-Wally repository](https://github.com/openhwfoundation/cvw)
-to obtain the bare-metal runtime files:
+Keep the simulator changes in the project and the upstream source checkouts
+next to it. Use the existing `spike_custom/` for Spike changes and
+`cvw_custom/` for the CV-Wally integration changes. Store a tested base commit
+and the corresponding patch for each simulator. A pinned fork submodule is
+also an option if the full CV-Wally checkout should live under the project.
 
-```bash
-git clone https://github.com/openhwfoundation/cvw.git /path/to/cvw
-export CVW_ROOT="/path/to/cvw"
-```
+| Dependency | Source | Recorded base commit | Integration patch |
+| --- | --- | --- | --- |
+| Spike | [riscv-software-src/riscv-isa-sim](https://github.com/riscv-software-src/riscv-isa-sim) | `76ced61f540a55d6d26a23e6dadd02f83ea634ca` | `spike_custom/xtile-xreqr.patch` |
+| CV-Wally | [randy-25/cvw](https://github.com/randy-25/cvw) | `ff84ec10824bcbb904838efac415975eed717e66` | `cvw_custom/xtile-xreqr.patch` |
 
-Replace `/path/to/cvw` with your chosen location.
+These are the base commits checked out in the tested source trees. The
+project changes are applied on top of those commits. The commands below
+require both exported patches for a fresh build.
 
-The Makefiles use the runtime under `$CVW_ROOT/examples/C/common/`, including `crt.S`, `syscalls.c`, `test.ld`, and supporting headers. Keep this directory intact.
+#### Clone and build Spike
 
-Verify:
+Use standard RV64 Spike for the scalar backend. For `xtile-xreqr`, build the
+modified Spike with both XTILE and register-based XREQUANT. The
+[existing Spike setup notes](spike_custom/README.md) describe the earlier
+custom simulator. Build prerequisites are in the
+[upstream Spike README](https://github.com/riscv-software-src/riscv-isa-sim#build-steps).
 
-```bash
-ls "$CVW_ROOT/examples/C/common/"{crt.S,syscalls.c,test.ld}
-```
-
-The software tests use these runtime files directly. Running the Wally RTL simulator is not required for Spike execution.
-
-#### Spike simulators
-
-Two simulator builds are used:
-
-- **Standard Spike** for the original scalar backend.
-- **Modified Spike with both XTILE and XREQUANT** for the custom backend.
-
-Follow the **[Spike setup guide](spike_custom/README.md)** for standard installation,
-the custom build's base revision and patches, and verification commands.
-
-After installation, configure the custom executable:
+Run the following from the project root for a fresh Spike checkout.
 
 ```bash
-export SPIKE_CUSTOM="/path/to/custom/spike"
+PROJECT_ROOT="$PWD"
+SPIKE_SRC="$HOME/Documents/ACompArc/riscv-isa-sim-xtile"
+SPIKE_PREFIX="$HOME/Documents/ACompArc/spike-xreqr-install"
+SPIKE_BASE_COMMIT="76ced61f540a55d6d26a23e6dadd02f83ea634ca"
+
+test -s "$PROJECT_ROOT/spike_custom/xtile-xreqr.patch" &&
+    git clone https://github.com/riscv-software-src/riscv-isa-sim.git "$SPIKE_SRC" &&
+    git -C "$SPIKE_SRC" checkout --detach "$SPIKE_BASE_COMMIT" &&
+    git -C "$SPIKE_SRC" submodule update --init --recursive &&
+    git -C "$SPIKE_SRC" apply "$PROJECT_ROOT/spike_custom/xtile-xreqr.patch" &&
+    mkdir -p "$SPIKE_SRC/build-xreqr" &&
+    (cd "$SPIKE_SRC/build-xreqr" &&
+        ../configure --prefix="$SPIKE_PREFIX" &&
+        make -j"$(nproc)" &&
+        make install)
 ```
 
-`SPIKE_CUSTOM` must point to the executable, not its source directory. For example:
+Point the inference runner at the built executable.
+
 ```bash
-export SPIKE_CUSTOM="$HOME/Documents/ACompArc/riscv-isa-sim-xtile/build/spike"
+export SPIKE_XREQR="$HOME/Documents/ACompArc/spike-xreqr-install/bin/spike"
 ```
+
+#### Clone and set up CV-Wally
+
+Clone the tested fork and check out the recorded commit before initializing
+its submodules. For tool installation, see the
+[upstream CV-Wally README](https://github.com/openhwfoundation/cvw#toolchain-installation-and-configuration).
+
+```bash
+PROJECT_ROOT="$PWD"
+export CVW_ROOT="$HOME/Documents/ACompArc/cvw"
+CVW_BASE_COMMIT="ff84ec10824bcbb904838efac415975eed717e66"
+
+test -s "$PROJECT_ROOT/cvw_custom/xtile-xreqr.patch" &&
+    git clone https://github.com/randy-25/cvw.git "$CVW_ROOT" &&
+    git -C "$CVW_ROOT" checkout --detach "$CVW_BASE_COMMIT" &&
+    git -C "$CVW_ROOT" submodule update --init --recursive &&
+    git -C "$CVW_ROOT" apply "$PROJECT_ROOT/cvw_custom/xtile-xreqr.patch"
+```
+
+The [full-block simulation guide](tests/sw/full/README.md) runs the integrated
+`rv64gc` configuration with Verilator.
+
+#### Keep the CV-Wally C runtime in the project
+
+Console builds use `crt.S`, `syscalls.c`, `test.ld`, and their supporting
+files from `examples/C/common/`. The project copy belongs in
+`third_party/cvw-common/`. It includes the modified `syscalls.c` from the
+tested checkout, the license, and the base commit in `CVW_COMMIT`.
+
+To recreate the runtime copy from a patched checkout, run from the project
+root with `CVW_ROOT` set. The commands copy the tracked runtime files from the
+working tree, including the integration changes.
+
+```bash
+export CVW_COMMON="$PWD/third_party/cvw-common"
+(
+    set -e -o pipefail
+    mkdir -p "$PWD/third_party"
+    mkdir "$CVW_COMMON"
+    git -C "$CVW_ROOT" ls-tree -r --name-only -z HEAD -- examples/C/common/ |
+        tar -C "$CVW_ROOT" --null -T - -cf - |
+        tar -xf - -C "$CVW_COMMON" --strip-components=3
+    git -C "$CVW_ROOT" show HEAD:LICENSE > "$CVW_COMMON/LICENSE"
+    git -C "$CVW_ROOT" rev-parse HEAD > "$CVW_COMMON/CVW_COMMIT"
+)
+```
+
+Export `CVW_COMMON` in each shell that should use the project copy. The
+full-block `REPORT=signature` build uses its own `start_signature.S` and
+benchmark linker script. Running the Verilator CPU simulation still requires
+`CVW_ROOT` to point to the full integrated checkout.
 
 ## Existing model inputs
 
@@ -243,86 +307,35 @@ Default fixture directory:
 build/fixtures/full/
 ```
 
-## Build and run the scalar C chain
+## Run full-block simulation
 
-Compile:
+[Full-block simulation guide](tests/sw/full/README.md) covers Spike and
+CV-Wally/Verilator for both `scalar` and `xtile-xreqr`. Use
+`tests/sw/full/Makefile.xreqr` for these backends. They share the same block
+parameters and numerical policy. The accelerated backend uses XTILE for dense
+projection accumulation and register-based XREQUANT for supported conversions.
 
-```bash
-make -C tests/sw/full \
-    BACKEND=scalar MODE=test \
-    CVW_ROOT="$CVW_ROOT" riscv
-```
-
-Run on spike:
-
-```bash
-make -C tests/sw/full \
-    BACKEND=scalar MODE=test \
-    CVW_ROOT="$CVW_ROOT" SPIKE=spike run
-```
-
-You can use `"$SPIKE_CUSTOM"` for this scalar run too. 
-
-## Build and run the custom C chain
-
-Compile:
-```bash
-make -C tests/sw/full \
-    BACKEND=custom MODE=test \
-    CVW_ROOT="$CVW_ROOT" riscv
-```
-
-Run on spike:
-
-```bash
-make -C tests/sw/full \
-    BACKEND=custom MODE=test \
-    CVW_ROOT="$CVW_ROOT" SPIKE="$SPIKE_CUSTOM" run
-```
-
-Both backends use the same block parameters and numerical policy. The custom backend uses XTILE for dense projection accumulation and XREQUANT for supported conversions. Shared software performs the other calculations. Computation and requantization remain separate calls.
-
-Expected for each backend:
-
-- Eight complete C chains
-- 64 block checks
-- 262144 INT8 boundary values
-- 262144 INT32 boundary values
-- Zero mismatches and unchanged guards
-
-Build outputs are separated by backend and mode under `build/tests/full/`.
+Use `MODE=test` for eight complete inference chains and 64 block checks against
+the INT8 and INT32 golden data, with output and guard validation.
+Use `MODE=profile PROFILE_CASES=1 REPORT=signature` to measure one input through
+all eight blocks. Build outputs are organized by backend, mode, and report
+format under `build/tests/full_xreqr/`.
 
 ## Retired-instruction profiling
 
-Run profiling for input case 0 across all eight blocks:
-
-```bash
-# Scalar backend
-make -C tests/sw/full \
-    BACKEND=scalar MODE=profile PROFILE_CASES=1 \
-    CVW_ROOT="$CVW_ROOT" SPIKE=spike run
-
-# Custom backend
-make -C tests/sw/full \
-    BACKEND=custom MODE=profile PROFILE_CASES=1 \
-    CVW_ROOT="$CVW_ROOT" SPIKE="$SPIKE_CUSTOM" run
-```
-
-`SPIKE_CUSTOM` must point to the modified Spike executable.
-
-Output format:
+Spike prints a `PROFILE` record for the eight-block chain in signature mode.
+The `-1` block identifier denotes the full chain.
 
 ```text
-PROFILE,backend,case,block,region,raw_minstret
+PROFILE,backend,case,-1,chain,raw_minstret
 ```
 
-Counts measure retired instructions, not clock cycles. `chain` measures
-the complete eight-block execution; `forward` measures one block.
-Stage measurements are reported separately. Block `-1` identifies
-chain-level records.
+For per-block and per-stage counts in Spike, use `REPORT=console`. A `forward`
+record measures one block. Use the `chain` record for the whole-chain comparison.
 
-For stage comparisons, sum each stage across blocks 0–7. Use the
-directly measured `chain` count for the whole-chain comparison.
+The [full-block simulation guide](tests/sw/full/README.md) lists the recorded
+Spike and Verilator results. The full scalar Wally run is pending, so a measured
+scalar Wally cycle count is still unavailable.
 
 ## Export new W8A8 TFLite blocks
 

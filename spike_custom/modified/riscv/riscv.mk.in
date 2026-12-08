@@ -1206,6 +1206,16 @@ riscv_insn_ext_xrequant = \
 riscv_insn_list += $(riscv_insn_ext_xrequant)
 # REQUANT-ENGINE-MODIFICATION-END
 
+# XREQUANT-REGISTER-MODIFICATION-START
+riscv_insn_ext_xreqr = \
+	xreqr_cfg \
+	xreqr_set_zp \
+	xreqr_scalar \
+	xreqr_p2
+
+riscv_insn_list += $(riscv_insn_ext_xreqr)
+# XREQUANT-REGISTER-MODIFICATION-END
+
 riscv_gen_srcs = $(addsuffix .cc,$(riscv_insn_list))
 
 insn_list.h: $(src_dir)/riscv/riscv.mk.in
