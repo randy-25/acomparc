@@ -91,9 +91,16 @@ make -C tests/sw/full -f Makefile.xreqr \
 
 ## Recorded runs
 
-| Backend | Spike | CV-Wally + Verilator |
-| --- | --- | --- |
-| `scalar` | Passed with 461,088,136 retired instructions | Full run pending. No measured scalar Wally cycle count. |
-| `xtile-xreqr` | Passed with 45,101,782 retired instructions, with DMA cache maintenance disabled | Passed with the data cache and DMA maintenance enabled. The profiling signature recorded 45,301,324 retired instructions and 62,380,071 cycles. |
+Both backends passed the one-input, eight-block self-check in Spike and on
+CV-Wally `rv64gc` with Verilator 5.036.
 
-The recorded Wally counters came from `wally_xreqr_profile.py` using the cache-enabled ELF above.
+| Backend | Spike `minstret` | Wally `minstret` | Wally `mcycle` | Wally CPI |
+| --- | ---: | ---: | ---: | ---: |
+| `scalar` | 461,088,136 | 461,088,136 | 478,415,233 | 1.038 |
+| `xtile-xreqr` | 45,101,782 | 45,301,324 | 62,380,071 | 1.377 |
+
+On Wally, `xtile-xreqr` used the data cache with DMA maintenance enabled. The
+Spike run used `XTILE_DMA_CACHE_SYNC=0`. The measured Wally cycle counts give
+a **7.67× speedup at the same clock frequency**, or **86.96% fewer cycles**.
+
+The Wally profiler decoded both counter deltas from each passing ELF's signature.

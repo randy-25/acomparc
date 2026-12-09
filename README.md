@@ -333,9 +333,12 @@ PROFILE,backend,case,-1,chain,raw_minstret
 For per-block and per-stage counts in Spike, use `REPORT=console`. A `forward`
 record measures one block. Use the `chain` record for the whole-chain comparison.
 
-The [full-block simulation guide](tests/sw/full/README.md) lists the recorded
-Spike and Verilator results. The full scalar Wally run is pending, so a measured
-scalar Wally cycle count is still unavailable.
+On CV-Wally `rv64gc` with Verilator 5.036, one input through all eight blocks
+passed on both backends. The scalar run took **478,415,233 cycles** and
+`xtile-xreqr` took **62,380,071 cycles** with DMA cache maintenance enabled.
+That gives a **7.67× speedup at the same clock frequency**. The
+[full-block simulation guide](tests/sw/full/README.md) lists the measured
+counters and commands.
 
 ## Export new W8A8 TFLite blocks
 
