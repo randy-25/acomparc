@@ -13,12 +13,9 @@ module xtile_controller import cvw::*; #(
     parameter int BUFFER_ADDR_WIDTH = 16,
 
     // Must match the instantiated buffers and DMA.
-    parameter int INPUT_BUFFER_BYTES =
-        ARRAY_ROWS * CHUNK_K * 4,
-    parameter int WEIGHT_BUFFER_BYTES =
-        ARRAY_COLUMNS * CHUNK_K * 4,
-    parameter int OUTPUT_BUFFER_BYTES =
-        ARRAY_ROWS * ARRAY_COLUMNS * 8
+    parameter int INPUT_BUFFER_BYTES = ARRAY_ROWS * CHUNK_K * 4,
+    parameter int WEIGHT_BUFFER_BYTES = ARRAY_COLUMNS * CHUNK_K * 4,
+    parameter int OUTPUT_BUFFER_BYTES = ARRAY_ROWS * ARRAY_COLUMNS * 8
 )(
     input logic clk,
     input logic rst_n,
@@ -142,6 +139,147 @@ logic w_more_tile_columns;
 logic w_a_zp_ok;
 logic w_b_zp_ok;
 logic w_cfg_zp_ok;
+
+logic signed [31:0] r_a_zp;
+logic signed [31:0] r_b_zp;
+
+// S. IDLE
+// Accept input when i_start
+// XTILE Configuration Register and Instruction Decoding 
+logic w_start_accept;
+
+// Captured configuration.
+logic       r_cfg_written;
+logic       r_cfg_a_type;
+logic       r_cfg_b_type;
+logic [2:0] r_cfg_tile_rows;
+logic [2:0] r_cfg_tile_columns;
+logic [9:0] r_cfg_m;
+logic [9:0] r_cfg_n;
+logic [9:0] r_cfg_k;
+
+// Captured base addresses
+logic [P.PA_BITS-1:0] r_a_base;
+logic [P.PA_BITS-1:0] r_bt_base;
+logic [P.PA_BITS-1:0] r_c_base;
+
+
+// S.CHECK
+// Decode count-minus-one into actual tile dimensions.
+logic [3:0] w_cfg_rows;
+logic [3:0] w_cfg_columns;
+
+logic w_matrix_dims_ok;
+logic w_tile_dims_ok;
+logic w_cfg_shape_ok;
+
+logic w_output_type;
+logic w_a_width_ok;
+logic w_bt_width_ok;
+logic w_acc_width_ok;
+logic w_bus_width_ok;
+logic w_cfg_mode_ok;
+
+logic w_a_alignment_ok;
+logic w_bt_alignment_ok;
+logic w_c_alignment_ok;
+logic w_cfg_alignment_ok;
+
+logic unsigned [31:0] w_check_rows;
+logic unsigned [31:0] w_check_columns;
+logic unsigned [31:0] w_check_depth;
+
+
+logic unsigned [31:0] w_a_chunk_bytes;
+logic unsigned [31:0] w_bt_chunk_bytes;
+logic unsigned [31:0] w_c_tile_bytes;
+
+logic w_cfg_buffer_ok;
+
+
+logic w_a_pack64_ok;
+logic w_bt_pack64_ok;
+
+
+localparam int MAX_INTERFACE_WIDTH = (COUNT_WIDTH > BUFFER_ADDR_WIDTH) ? COUNT_WIDTH : BUFFER_ADDR_WIDTH;
+
+localparam int LIMIT_CHECK_WIDTH = (MAX_INTERFACE_WIDTH < 32) ? 32 : MAX_INTERFACE_WIDTH + 1;
+
+logic unsigned [LIMIT_CHECK_WIDTH-1:0] w_count_limit;
+logic unsigned [LIMIT_CHECK_WIDTH-1:0] w_buffer_span;
+
+logic w_count_width_ok;
+logic w_buffer_offset_width_ok;
+logic w_cfg_limits_ok;
+
+// S.SETUP_TILE
+// Positions within the complete matrices, measured in elements
+logic unsigned [31:0] r_tile_row_start;
+logic unsigned [31:0] r_tile_column_start;
+logic unsigned [31:0] r_k_start;
+
+// Actual active dimensions
+logic [3:0] r_active_rows;
+logic [3:0] r_active_columns;
+
+logic unsigned [31:0] w_rows_remaining;
+logic unsigned [31:0] w_columns_remaining;
+
+logic [3:0] w_active_rows;
+logic [3:0] w_active_columns;
+
+
+// S.SETUP_CHUNK
+logic unsigned [31:0] w_k_remaining;
+logic unsigned [31:0] w_chunk_depth;
+logic unsigned [31:0] r_chunk_depth;
+
+logic [P.PA_BITS-1:0] w_a_chunk_address;
+logic [P.PA_BITS-1:0] w_bt_chunk_address;
+logic [P.PA_BITS-1:0] w_c_tile_address;
+
+logic [2:0] w_a_size;
+logic [2:0] w_bt_size;
+logic [2:0] w_c_size;
+
+
+// Byte calculation for stride
+logic [P.PA_BITS-1:0] w_a_row_stride;
+logic [P.PA_BITS-1:0] w_bt_row_stride;
+logic [P.PA_BITS-1:0] w_c_row_stride;
+
+logic [31:0] w_c_tile_row_bytes;
+logic w_c_pack64_ok;
+
+
+logic [31:0] w_a_strip_row_bytes;
+logic [31:0] w_a_strip_bytes;
+
+logic        w_a_strip_pack64_ok;
+logic [2:0]  w_a_strip_dma_size;
+logic [31:0] w_a_strip_dma_count;
+
+logic w_a_reuse_ok;
+
+logic r_a_reuse_en;
+logic r_a_strip_valid;
+
+
+logic [P.PA_BITS-1:0] w_a_strip_address;
+
+// S.FEED
+
+logic unsigned [31:0] r_feed_cycle;
+logic unsigned [31:0] w_max_active_lanes;
+logic unsigned [31:0] w_feed_cycles;
+
+logic w_feed_last;
+
+logic unsigned [31:0] w_min_active_lanes;
+logic unsigned [31:0] w_drain_cycles;
+logic unsigned [31:0] r_drain_cycle;
+
+logic w_drain_last;
 
 
 always_ff @(posedge clk or negedge rst_n) begin
@@ -339,9 +477,6 @@ always_comb begin
     endcase
 end
 
-logic signed [31:0] r_a_zp;
-logic signed [31:0] r_b_zp;
-
 always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
         r_a_zp <= 32'sd0;
@@ -357,24 +492,6 @@ assign o_b_zp = r_b_zp;
 
 
 // S.IDLE 
-// Accept input when i_start
-// XTILE Configuration Register and Instruction Decoding 
-logic w_start_accept;
-
-// Captured configuration.
-logic       r_cfg_written;
-logic       r_cfg_a_type;
-logic       r_cfg_b_type;
-logic [2:0] r_cfg_tile_rows;
-logic [2:0] r_cfg_tile_columns;
-logic [9:0] r_cfg_m;
-logic [9:0] r_cfg_n;
-logic [9:0] r_cfg_k;
-
-// Captured base addresses
-logic [P.PA_BITS-1:0] r_a_base;
-logic [P.PA_BITS-1:0] r_bt_base;
-logic [P.PA_BITS-1:0] r_c_base;
 
 // Accept a start only while idle and outside reset
 assign w_start_accept = rst_n && (r_state == S_IDLE) && i_start;
@@ -414,13 +531,6 @@ end
 
 // S.CHECK
 
-// Decode count-minus-one into actual tile dimensions.
-logic [3:0] w_cfg_rows;
-logic [3:0] w_cfg_columns;
-
-logic w_matrix_dims_ok;
-logic w_tile_dims_ok;
-logic w_cfg_shape_ok;
 
 assign w_cfg_rows = {1'b0, r_cfg_tile_rows} + 4'd1;
 assign w_cfg_columns = {1'b0, r_cfg_tile_columns} + 4'd1;
@@ -442,13 +552,6 @@ assign w_cfg_shape_ok = r_cfg_written &&
                         w_tile_dims_ok;
 
 
-
-logic w_output_type;
-logic w_a_width_ok;
-logic w_bt_width_ok;
-logic w_acc_width_ok;
-logic w_bus_width_ok;
-logic w_cfg_mode_ok;
 
 // Both INT8 -> INT32 output
 // Either INT32 -> INT64 output
@@ -480,11 +583,6 @@ assign w_cfg_mode_ok =  w_a_width_ok &&
 
 
 
-logic w_a_alignment_ok;
-logic w_bt_alignment_ok;
-logic w_c_alignment_ok;
-logic w_cfg_alignment_ok;
-
 // INT8 has no additional alignment requirement, so we can check from the type
 // For input A and BT, input type is only INT8 and INT32, so check lowest 2 bits = 0 to check multiplication of 4 (per 4 bytes each element)
 assign w_a_alignment_ok = !r_cfg_a_type || (r_a_base[1:0] == 2'b00);
@@ -500,10 +598,6 @@ assign w_cfg_alignment_ok = w_a_alignment_ok &&
                             w_c_alignment_ok;
 
 
-logic unsigned [31:0] w_check_rows;
-logic unsigned [31:0] w_check_columns;
-logic unsigned [31:0] w_check_depth;
-
 // The matrix can be smaller than the configured output tile
 assign w_check_rows = (32'(r_cfg_m) < 32'(w_cfg_rows)) ? 32'(r_cfg_m) : 
                                                          32'(w_cfg_rows);
@@ -516,12 +610,6 @@ assign w_check_depth = (32'(r_cfg_k) < 32'(CHUNK_K)) ? 32'(r_cfg_k) :
                                                        32'(CHUNK_K);
 
 
-logic unsigned [31:0] w_a_chunk_bytes;
-logic unsigned [31:0] w_bt_chunk_bytes;
-logic unsigned [31:0] w_c_tile_bytes;
-
-logic w_cfg_buffer_ok;
-
 // Calculating total require bytes = active PE x Depth x Per element Bytes
 
 // // A chunk: active rows × chunk depth × A element bytes
@@ -530,8 +618,6 @@ logic w_cfg_buffer_ok;
 // // BT chunk: active columns × chunk depth × BT element bytes.
 // assign w_bt_chunk_bytes = (w_check_columns * w_check_depth) << (r_cfg_b_type ? 2 : 0);
 
-logic w_a_pack64_ok;
-logic w_bt_pack64_ok;
 
 // Number of bytes in one chunk row
 // Native size: INT8 = 0, INT32 = 2
@@ -564,19 +650,6 @@ assign w_cfg_buffer_ok =(CHUNK_K > 0) &&
 
 
 
-
-
-localparam int MAX_INTERFACE_WIDTH = (COUNT_WIDTH > BUFFER_ADDR_WIDTH) ? COUNT_WIDTH : BUFFER_ADDR_WIDTH;
-
-localparam int LIMIT_CHECK_WIDTH = (MAX_INTERFACE_WIDTH < 32) ? 32 : MAX_INTERFACE_WIDTH + 1;
-
-logic unsigned [LIMIT_CHECK_WIDTH-1:0] w_count_limit;
-logic unsigned [LIMIT_CHECK_WIDTH-1:0] w_buffer_span;
-
-logic w_count_width_ok;
-logic w_buffer_offset_width_ok;
-logic w_cfg_limits_ok;
-
 // Counts range from 0 through count_limit - 1
 assign w_count_limit = LIMIT_CHECK_WIDTH'(1'b1) << COUNT_WIDTH;
 
@@ -597,21 +670,6 @@ assign w_cfg_limits_ok = w_count_width_ok &&
 
 
 // S.SETUP_TILE
-
-// Positions within the complete matrices, measured in elements
-logic unsigned [31:0] r_tile_row_start;
-logic unsigned [31:0] r_tile_column_start;
-logic unsigned [31:0] r_k_start;
-
-// Actual active dimensions
-logic [3:0] r_active_rows;
-logic [3:0] r_active_columns;
-
-logic unsigned [31:0] w_rows_remaining;
-logic unsigned [31:0] w_columns_remaining;
-
-logic [3:0] w_active_rows;
-logic [3:0] w_active_columns;
 
 
 assign w_rows_remaining = (r_tile_row_start < 32'(r_cfg_m)) ? 
@@ -689,9 +747,6 @@ assign o_xtile_arr_clear_acc = rst_n && (r_state == S_CLEAR_ACC);
 
 // S.SETUP_CHUNK
 
-logic unsigned [31:0] w_k_remaining;
-logic unsigned [31:0] w_chunk_depth;
-logic unsigned [31:0] r_chunk_depth;
 
 assign w_k_remaining = (r_k_start < 32'(r_cfg_k)) ? 32'(r_cfg_k) - r_k_start : 
                                                     32'd0;
@@ -713,19 +768,13 @@ always_ff @(posedge clk or negedge rst_n) begin
 end
 
 
-logic [2:0] w_a_size;
-logic [2:0] w_bt_size;
-logic [2:0] w_c_size;
-
 // Encoding is log2(bytes per element)
 assign w_a_size  = r_cfg_a_type ? 3'd2 : 3'd0;
 assign w_bt_size = r_cfg_b_type ? 3'd2 : 3'd0;
 assign w_c_size  = w_output_type ? 3'd3 : 3'd2;
 
 
-logic [P.PA_BITS-1:0] w_a_chunk_address;
-logic [P.PA_BITS-1:0] w_bt_chunk_address;
-logic [P.PA_BITS-1:0] w_c_tile_address;
+
 
 
 // K Chunk address calculation
@@ -746,10 +795,7 @@ assign w_c_tile_address = r_c_base +
                         P.PA_BITS'(r_tile_column_start)) << w_c_size);
 
 
-// Byte calculation for stride
-logic [P.PA_BITS-1:0] w_a_row_stride;
-logic [P.PA_BITS-1:0] w_bt_row_stride;
-logic [P.PA_BITS-1:0] w_c_row_stride;
+
 
 assign w_a_row_stride = P.PA_BITS'(r_cfg_k) << w_a_size;
 
@@ -757,8 +803,6 @@ assign w_bt_row_stride = P.PA_BITS'(r_cfg_k) << w_bt_size;
 
 assign w_c_row_stride = P.PA_BITS'(r_cfg_n) << w_c_size;
 
-logic [31:0] w_c_tile_row_bytes;
-logic w_c_pack64_ok;
 
 // Bytes occupied by one active C-tile row.
 assign w_c_tile_row_bytes = 32'(r_active_columns) << w_c_size;
@@ -772,14 +816,6 @@ assign w_c_pack64_ok =  (P.AHBW == 64) &&
                         ((r_active_rows == 4'd1) ||
                         (w_c_row_stride[2:0] == 3'b000));
 
-logic [31:0] w_a_strip_row_bytes;
-logic [31:0] w_a_strip_bytes;
-
-logic        w_a_strip_pack64_ok;
-logic [2:0]  w_a_strip_dma_size;
-logic [31:0] w_a_strip_dma_count;
-
-logic w_a_reuse_ok;
 
 // Full K row, rather than one K chunk.
 assign w_a_strip_row_bytes = 32'(r_cfg_k) << w_a_size;
@@ -806,8 +842,6 @@ assign w_a_reuse_ok = (r_active_rows != 4'd0) &&
                     (LIMIT_CHECK_WIDTH'(w_a_strip_dma_count) < w_count_limit) &&
                     (LIMIT_CHECK_WIDTH'(r_active_rows) < w_count_limit);
 
-logic r_a_reuse_en;
-logic r_a_strip_valid;
 
 always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
@@ -848,7 +882,6 @@ always_ff @(posedge clk or negedge rst_n) begin
     end
 end
 
-logic [P.PA_BITS-1:0] w_a_strip_address;
 
 // Remove the current K-chunk offset to obtain the row-strip start.
 assign w_a_strip_address = w_a_chunk_address - (P.PA_BITS'(r_k_start) << w_a_size);
@@ -949,11 +982,6 @@ end
 
 
 // S.FEED
-logic unsigned [31:0] r_feed_cycle;
-logic unsigned [31:0] w_max_active_lanes;
-logic unsigned [31:0] w_feed_cycles;
-
-logic w_feed_last;
 
 // total cycles needed for calculation in systolic array after the chunk partition
 assign w_max_active_lanes = (r_active_rows > r_active_columns) ? 32'(r_active_rows) : 
@@ -1054,11 +1082,8 @@ end
 
 
 // S.FEED
-logic unsigned [31:0] w_min_active_lanes;
-logic unsigned [31:0] w_drain_cycles;
-logic unsigned [31:0] r_drain_cycle;
 
-logic w_drain_last;
+
 
 assign w_min_active_lanes = (r_active_rows < r_active_columns) ? 32'(r_active_rows) : 
                                                                  32'(r_active_columns);

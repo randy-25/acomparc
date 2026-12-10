@@ -149,6 +149,10 @@ logic w_read_size_ok;
 logic w_read_alignment_ok;
 logic w_read_bounds_ok;
 
+logic w_read_int32;
+logic w_read_packed_int32;
+logic w_read_int64;
+
 // Accept one INT32, two packed INT32 values, or one INT64.
 assign w_read_size_ok = w_read_int32 || w_read_packed_int32 || w_read_int64;
 
@@ -219,9 +223,7 @@ always_comb begin
     end
 end
 
-logic w_read_int32;
-logic w_read_packed_int32;
-logic w_read_int64;
+
 
 // One INT32 result: four-byte payload
 assign w_read_int32 =   !r_output_type &&
