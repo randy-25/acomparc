@@ -100,7 +100,7 @@ index 638b47bf3..731967b6f 100644
  # Convert PARAM_ARGS entries (e.g. "MAKE_VCD=1") into verilator -G flags (e.g. "-GMAKE_VCD=1")
  EXPANDED_PARAM_ARGS := $(patsubst %,-G%,$(PARAM_ARGS))
 diff --git a/src/hazard/hazard.sv b/src/hazard/hazard.sv
-index d000236cd..4536f8d8c 100644
+index d000236cd..ed92f5ab9 100644
 --- a/src/hazard/hazard.sv
 +++ b/src/hazard/hazard.sv
 @@ -36,12 +36,22 @@ module hazard (
@@ -151,7 +151,7 @@ index d000236cd..4536f8d8c 100644
 +  assign StallECause = (DivBusyE | FDivBusyE | XReqBusyE) & ~FlushECause;
 +
 +  // assign StallMCause = WFIStallM & ~FlushMCause;
-+  
++
 +  // XTILE & XREQUANT NEW
 +  assign StallMCause = (WFIStallM | XTileStallM | XReqStallM) & ~FlushMCause;
 +  // XTILE END
@@ -160,7 +160,7 @@ index d000236cd..4536f8d8c 100644
    // assign StallWCause = ((IFUStallF & ~FlushDCause) | LSUStallM) & ~FlushWCause;
    // Because FlushWCause is a strict subset of FlushDCause, FlushWCause is factored out.
 diff --git a/src/ieu/controller.sv b/src/ieu/controller.sv
-index 6c7bd681c..c78de4e24 100644
+index 6c7bd681c..53ad07ec6 100644
 --- a/src/ieu/controller.sv
 +++ b/src/ieu/controller.sv
 @@ -89,7 +89,22 @@ module controller import cvw::*;  #(parameter cvw_t P) (
@@ -354,7 +354,7 @@ index 6c7bd681c..c78de4e24 100644
 +      XReqInstrM
 +  );
 +  // XREQUANT REGISTER END
-+  
++
    flopenrc #(5)  RdMReg(clk, reset, FlushM, ~StallM, RdE, RdM);
  
    // Writeback stage pipeline control register
@@ -414,7 +414,7 @@ index b910859f9..2852ea40c 100644
  
    // Writeback stage pipeline register and logic
 diff --git a/src/ieu/ieu.sv b/src/ieu/ieu.sv
-index 75177e79c..e72727e66 100644
+index 75177e79c..f3d0c901f 100644
 --- a/src/ieu/ieu.sv
 +++ b/src/ieu/ieu.sv
 @@ -78,7 +78,23 @@ module ieu import cvw::*;  #(parameter cvw_t P) (
@@ -448,7 +448,7 @@ index 75177e79c..e72727e66 100644
      .StallW, .FlushW, .RegWriteW, .IntDivW, .ResultSrcW, .CSRWriteFenceM, .InvalidateICacheM,
 -    .RdW, .RdE, .RdM);
 +    .RdW, .RdE, .RdM,
-+    
++
 +    // XTILE NEW
 +    .XTileCfgM(XTileCfgM),
 +    .XTileSetABM(XTileSetABM),
@@ -492,7 +492,7 @@ index 077e754dc..124f303d3 100644
        default:                NextFaultXtvalM = '0; // Ecall, interrupts
      endcase
 diff --git a/src/privileged/privileged.sv b/src/privileged/privileged.sv
-index 4c1453d05..e05b2f8bd 100644
+index 4c1453d05..140697454 100644
 --- a/src/privileged/privileged.sv
 +++ b/src/privileged/privileged.sv
 @@ -98,7 +98,18 @@ module privileged import cvw::*;  #(parameter cvw_t P) (
@@ -521,8 +521,8 @@ index 4c1453d05..e05b2f8bd 100644
      .InstrValidM, .CommittedM, .CommittedF,
 -    .TrapM, .wfiM, .wfiW, .InterruptM, .ExceptionM, .IntPendingM, .DelegateM, .CauseM);
 +    .TrapM, .wfiM, .wfiW, .InterruptM, .ExceptionM, .IntPendingM, .DelegateM, .CauseM,
-+    
-+    
++
++
 +    .XTileFaultM      (XTileFaultM),
 +    .XTileFaultCauseM (XTileFaultCauseM),
 +
@@ -533,7 +533,7 @@ index 4c1453d05..e05b2f8bd 100644
 +    );
  endmodule
 diff --git a/src/privileged/trap.sv b/src/privileged/trap.sv
-index 50aadec09..78c1feb21 100644
+index 50aadec09..dbbe305b9 100644
 --- a/src/privileged/trap.sv
 +++ b/src/privileged/trap.sv
 @@ -45,7 +45,17 @@ module trap import cvw::*;  #(parameter cvw_t P) (
@@ -601,7 +601,7 @@ index 50aadec09..78c1feb21 100644
      else if (StoreAmoMisalignedFaultM & P.ZICCLSM_SUPPORTED)  CauseM = 5'd6; // See priority in Privileged Spec 3.1.15
      else if (LoadMisalignedFaultM & P.ZICCLSM_SUPPORTED)      CauseM = 5'd4;
 +    // XTILE NEW
-+    else if (XTileExceptionM) 
++    else if (XTileExceptionM)
 +    CauseM = XTileFaultCauseM;
 +    // XTILE END
 +    else if (XReqExceptionM)
@@ -609,7 +609,7 @@ index 50aadec09..78c1feb21 100644
      else                                                      CauseM = 5'd0;
  endmodule
 diff --git a/src/wally/wallypipelinedcore.sv b/src/wally/wallypipelinedcore.sv
-index f398dc2ca..5d0d2e0b6 100644
+index f398dc2ca..5832aa7dc 100644
 --- a/src/wally/wallypipelinedcore.sv
 +++ b/src/wally/wallypipelinedcore.sv
 @@ -45,13 +45,49 @@ module wallypipelinedcore import cvw::*; #(parameter cvw_t P) (
@@ -677,7 +677,7 @@ index f398dc2ca..5d0d2e0b6 100644
 +  logic [4:0]        r_xtile_error_cause;
 +  logic [P.XLEN-1:0] r_xtile_error_tval;
 +
-+  
++
 +
 +  typedef enum logic [1:0] {
 +    XT_RUN_IDLE,
@@ -698,7 +698,7 @@ index f398dc2ca..5d0d2e0b6 100644
 +      end
 +  end
 +
-+  
++
 +  // XTILE END
 +
    // instruction fetch unit: PC, branch prediction, instruction cache
@@ -710,7 +710,7 @@ index f398dc2ca..5d0d2e0b6 100644
       .StructuralStallD, .LoadStallD, .StoreStallD, .PCSrcE,
 -     .CSRReadM, .CSRWriteM, .PrivilegedM, .CSRWriteFenceM, .InvalidateICacheM);
 +     .CSRReadM, .CSRWriteM, .PrivilegedM, .CSRWriteFenceM, .InvalidateICacheM,
-+     
++
 +     // XTILE NEW
 +    .XTileCfgM(XTileCfgM),
 +    .XTileSetABM(XTileSetABM),
@@ -724,7 +724,7 @@ index f398dc2ca..5d0d2e0b6 100644
 +    .XReqInsnE  (XReqInsnE),
 +    .XReqResultE(XReqResultE)
 +    // XREQUANT REGISTER END
-+    
++
 +     );
 +    assign XTileSrc1M = SrcAM;
 +    assign XTileSrc2M = WriteDataM;
@@ -831,7 +831,7 @@ index f398dc2ca..5d0d2e0b6 100644
      .MemRWE, .MemRWM, .Funct3M, .Funct7M(InstrM[31:25]), .AtomicM,
 -    .CommittedM, .DCacheMiss, .DCacheAccess, .SquashSCW,
 +    // XTILE NEW
-+    // .CommittedM, 
++    // .CommittedM,
 +    .CommittedM (LSUCommittedM),
 +    .DCacheMiss, .DCacheAccess, .SquashSCW,
 +    // XTILE END
@@ -853,7 +853,7 @@ index f398dc2ca..5d0d2e0b6 100644
 +    .XReqBusyE (XReqBusyE),
 +    .XReqStallM(XReqStallM)
 +    // XREQUANT REGISTER END
-+    
++
 +    );
  
    // privileged unit
@@ -864,7 +864,7 @@ index f398dc2ca..5d0d2e0b6 100644
        .PMPCFG_ARRAY_REGW, .PMPADDR_ARRAY_REGW,
 -      .FRM_REGW, .ENVCFG_CBE, .ENVCFG_PBMTE, .ENVCFG_ADUE, .wfiM, .IntPendingM, .BigEndianM);
 +      .FRM_REGW, .ENVCFG_CBE, .ENVCFG_PBMTE, .ENVCFG_ADUE, .wfiM, .IntPendingM, .BigEndianM,
-+      
++
 +      .XTileFaultM      (XTileFaultM),
 +      .XTileFaultCauseM (r_xtile_error_cause),
 +
@@ -923,7 +923,7 @@ index f398dc2ca..5d0d2e0b6 100644
    if (P.F_SUPPORTED) begin : fpu
      fpu #(P) fpu(
 diff --git a/src/wally/wallypipelinedsoc.sv b/src/wally/wallypipelinedsoc.sv
-index 0a3f64192..6dbb5564d 100644
+index 0a3f64192..bdd270d0a 100644
 --- a/src/wally/wallypipelinedsoc.sv
 +++ b/src/wally/wallypipelinedsoc.sv
 @@ -74,15 +74,273 @@ module wallypipelinedsoc import cvw::*; #(parameter cvw_t P)  (
@@ -1043,7 +1043,7 @@ index 0a3f64192..6dbb5564d 100644
 +    .XTileSrc1M(XTileSrc1M),
 +    .XTileSrc2M(XTileSrc2M),
 +    .XTileSetupIssueM (XTileSetupIssueM),
-+    
++
 +    .XTileStartM(XTileStartM),
 +    .XTileBusy(XTileBusy),
 +    .XTileDone(XTileDone),
@@ -1198,7 +1198,7 @@ index 0a3f64192..6dbb5564d 100644
 +  );
 +  // XTILE END
 +
-+   
++
  
    // instantiate uncore if a bus interface exists
    if (P.BUS_SUPPORTED) begin : uncoregen // Hack to work around Verilator bug https://github.com/verilator/verilator/issues/4769
