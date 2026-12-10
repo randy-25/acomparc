@@ -18,12 +18,13 @@ Details of each run are in `README.md` (baseline) and `README_Modified_CVW.md` (
 | **Area** (logic only, DC) | 242.8 k um^2 | 320.8 k um^2 | **+32%** |
 | **Area** (logic only, RTLA) | 194.0 k um^2 | 260.5 k um^2 | **+34%** |
 | **Power** (DC, rough) | 200 mW | 213 mW | **+6.5%** |
-| **Application finish time** (estimated, section 6) | 0.91-0.96 s | 0.16 s | **5.8-6.1x faster** |
+| **Application finish time** (estimated, section 6) | 0.91-0.96 s | 0.16 s (first XTILE version), **0.11 s (optimized software)** | **5.8-6.1x** / **8.1-8.6x faster** |
 
 - The frequency estimate is 1 / (1.0 ns target + worst negative slack). Both designs fail 1 GHz, so this is only a rough guide.
 - Total area barely changes because about 92-94% of it is SRAM, and the SRAM is the same in both designs. The logic grows by about a third.
 - The accelerator costs about **20-25% in frequency** at this target.
-- Even with the lower clock, the workload runs about **5.8-6.1x faster** in real time (7.67x fewer cycles), because the accelerator executes about 10x fewer instructions.
+- Even with the lower clock, the workload runs about **5.8-6.1x faster** in real time (7.67x fewer cycles) with the first XTILE software, because the accelerator executes about 10x fewer instructions.
+- With the optimized software (XTILE attention), it runs about **8.1-8.6x faster** (10.81x fewer cycles), about 1.41x faster than the first XTILE version on the same hardware.
 
 ## 2. Timing
 
@@ -115,27 +116,32 @@ These are not meaningful signals at this stage. They depend on how the tool buff
 
 Simulation results at the same clock, from Spike and Wally:
 
-| Backend | Spike `minstret` | Wally `minstret` | Wally `mcycle` | Wally CPI |
+| Configuration | Spike `minstret` | Wally `minstret` | Wally `mcycle` | Wally CPI |
 | --- | ---: | ---: | ---: | ---: |
-| `scalar` | 461,088,136 | 461,088,136 | 478,415,233 | 1.038 |
-| `xtile-xreqr` | 45,101,782 | 45,301,324 | 62,380,071 | 1.377 |
+| Scalar C | 461,088,136 | 461,088,136 | 478,415,233 | 1.038 |
+| XTILE + XREQUANT, scalar attention | 45,101,782 | 45,301,324 | 62,380,071 | 1.377 |
+| XTILE + XREQUANT, XTILE attention (optimized software) | 26,645,830 | 26,956,444 | 44,259,503 | 1.642 |
 
-Execution time = cycles x clock period. The clock period is the 1.0 ns target plus the worst negative slack from the synthesis reports (see section 2). Assumption: the scalar run uses the baseline core, and the xtile-xreqr run uses the modded core, each at its own estimated max clock.
+Execution time = cycles x clock period. The clock period is the 1.0 ns target plus the worst negative slack from the synthesis reports (see section 2). Assumptions: the scalar run uses the baseline core, and both XTILE runs use the modded core, each at its own estimated max clock. The optimized software changes only the program, so the hardware and its clock are the same as in the second XTILE run.
 
-| | Scalar (baseline core) | xtile-xreqr (modded core) |
-|---|---|---|
-| Cycles (`mcycle`) | 478,415,233 | 62,380,071 |
-| Max clock, DC | about 525 MHz (1.906 ns) | about 393 MHz (2.543 ns) |
-| **Finish time, DC** | **0.912 s** | **0.159 s** |
-| Max clock, RTLA | about 498 MHz (2.01 ns) | about 394 MHz (2.54 ns) |
-| **Finish time, RTLA** | **0.962 s** | **0.158 s** |
-| **Speedup (real time)** | | **5.75x (DC), 6.07x (RTLA)** |
+| | Scalar C (baseline core) | XTILE + XREQUANT, scalar attention (modded core) | XTILE + XREQUANT, XTILE attention (modded core) |
+|---|---|---|---|
+| Cycles (`mcycle`) | 478,415,233 | 62,380,071 | **44,259,503** |
+| Max clock, DC | about 525 MHz (1.906 ns) | about 393 MHz (2.543 ns) | about 393 MHz (2.543 ns) |
+| **Finish time, DC** | **0.912 s** | **0.159 s** | **0.113 s** |
+| Max clock, RTLA | about 498 MHz (2.01 ns) | about 394 MHz (2.54 ns) | about 394 MHz (2.54 ns) |
+| **Finish time, RTLA** | **0.962 s** | **0.158 s** | **0.112 s** |
+| **Speedup vs scalar (real time)** | 1x | 5.75x (DC), 6.07x (RTLA) | **8.10x (DC), 8.55x (RTLA)** |
+| Speedup vs scalar (same clock, cycles) | 1x | 7.67x | 10.81x |
 
-- **Same-clock speedup:** 478.4 M / 62.4 M cycles = **7.67x**. The lower clock of the modded core costs about 20-25% of this, which gives the 5.8-6.1x real-time speedup.
-- **At an ideal 1 GHz** the times would be 0.478 s (scalar) and 0.062 s (xtile-xreqr). Neither core reaches 1 GHz.
-- **Why it is faster:** the accelerator run executes about 10x fewer instructions (45.3 M against 461 M). Its CPI is higher (1.377 against 1.038), but each instruction does much more work. CPI alone is not a good speed measure here.
-- **Alternative assumption:** if the scalar program also ran on the modded core, it would be limited to the same clock (about 393 MHz). Scalar would then take about 1.22 s, and the speedup would equal the cycle ratio, 7.67x.
-- **Instruction count check:** Wally `minstret` for xtile-xreqr (45,301,324) is about 0.4% higher than Spike (45,101,782). The scalar run matches exactly. This may be worth a look, in case the accelerator run does some extra work.
+- **Same-clock speedup:** 478.4 M / 44.3 M cycles = **10.81x** for the optimized software. The lower clock of the modded core costs about 20-25% of this, which gives the 8.1-8.6x real-time speedup.
+- **Optimized software vs the first XTILE version:** 29% fewer cycles (62.4 M to 44.3 M), so 1.41x faster on the same hardware. The instruction count dropped 40.5% (45.3 M to 27.0 M).
+- **At an ideal 1 GHz** the times would be 0.478 s (scalar), 0.062 s (XTILE, scalar attention) and 0.044 s (XTILE, XTILE attention). Neither core reaches 1 GHz.
+- **Why it is faster:** the accelerator runs execute far fewer instructions (27.0 M against 461 M for the optimized version, about 17x fewer). Their CPI is higher (1.642 against 1.038), but each instruction does much more work. CPI alone is not a good speed measure here.
+- **Break-even clock:** the optimized modded core could run at about 9% of the scalar clock (about 49 MHz) and still tie with scalar. It is estimated at about 393 MHz.
+- **Alternative assumption:** if the scalar program also ran on the modded core, it would be limited to the same clock (about 393 MHz). Scalar would then take about 1.22 s, and the speedup would equal the cycle ratio, 10.81x.
+- **Instruction count check:** Wally `minstret` for the first XTILE run (45,301,324) is about 0.4% higher than Spike (45,101,782). The scalar run matches exactly. This may be worth a look, in case the accelerator run does some extra work.
+- **Missing Spike reference:** there is no Spike `minstret` for the XTILE attention run, so its instruction count could not be checked. Confirm that its output matches the scalar result before you rely on this result.
 - **Reliability:** the max clocks come from synthesis runs that fail 1 GHz by a wide margin, and they are pre-layout (ideal clock, estimated wires). Real max clocks after place and route will probably be lower. A re-run at a relaxed clock would give better numbers. The ratio between the two designs should stay similar.
 
 ## 7. Caveats

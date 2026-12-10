@@ -1,5 +1,73 @@
 #include "attention.h"
 
+#if defined(ATTENTION_USE_XTILE) && ATTENTION_USE_XTILE
+#include "xtile.h"
+
+enum { XTILE_ATTENTION_TOKENS = 32, XTILE_ATTENTION_HEAD_DIM = 8 };
+
+static void attention_scores_xtile(
+    const int8_t *query, const int8_t *key, int32_t *scores,
+    size_t head_count, int32_t query_zero_point, int32_t key_zero_point
+)
+{
+    const size_t tokens = XTILE_ATTENTION_TOKENS;
+    const size_t features = XTILE_ATTENTION_HEAD_DIM;
+    const size_t hidden_size = head_count * features;
+    _Alignas(64) int8_t q_head[XTILE_ATTENTION_TOKENS * XTILE_ATTENTION_HEAD_DIM];
+    _Alignas(64) int8_t k_head[XTILE_ATTENTION_TOKENS * XTILE_ATTENTION_HEAD_DIM];
+
+    for (size_t h = 0; h < head_count; ++h) {
+        for (size_t t = 0; t < tokens; ++t) {
+            const size_t offset = t * hidden_size + h * features;
+            for (size_t d = 0; d < features; ++d) {
+                q_head[t * features + d] = query[offset + d];
+                k_head[t * features + d] = key[offset + d];
+            }
+        }
+
+        /* XTILE takes B as contiguous rows of BT, here K_head itself. */
+        xtile_matmul_bt_i8(q_head, k_head,
+                          scores + h * tokens * tokens,
+                          tokens, tokens, features, false,
+                          query_zero_point, key_zero_point);
+    }
+}
+
+static void attention_context_xtile(
+    const int32_t *probabilities, const int8_t *value, int32_t *context,
+    size_t head_count, int32_t value_zero_point
+)
+{
+    const size_t tokens = XTILE_ATTENTION_TOKENS;
+    const size_t features = XTILE_ATTENTION_HEAD_DIM;
+    const size_t hidden_size = head_count * features;
+    _Alignas(64) int8_t v_transposed[XTILE_ATTENTION_HEAD_DIM * XTILE_ATTENTION_TOKENS];
+    _Alignas(64) int64_t context_head[XTILE_ATTENTION_TOKENS * XTILE_ATTENTION_HEAD_DIM];
+
+    for (size_t h = 0; h < head_count; ++h) {
+        for (size_t j = 0; j < tokens; ++j) {
+            const size_t offset = j * hidden_size + h * features;
+            for (size_t d = 0; d < features; ++d) {
+                v_transposed[d * tokens + j] = value[offset + d];
+            }
+        }
+
+        /* P is already head-major. XTILE writes INT64 for INT32 x INT8. */
+        xtile_matmul_bt_i8(probabilities + h * tokens * tokens,
+                          v_transposed, context_head,
+                          tokens, features, tokens, true, 0, value_zero_point);
+
+        /* The attention API requires every context accumulator to fit INT32. */
+        for (size_t t = 0; t < tokens; ++t) {
+            const size_t offset = t * hidden_size + h * features;
+            for (size_t d = 0; d < features; ++d) {
+                context[offset + d] = (int32_t)context_head[t * features + d];
+            }
+        }
+    }
+}
+#endif
+
 void attention_scores_i8(
     const int8_t *query,
     const int8_t *key,
@@ -11,6 +79,13 @@ void attention_scores_i8(
     int32_t key_zero_point
 )
 {
+#if defined(ATTENTION_USE_XTILE) && ATTENTION_USE_XTILE
+    if (token_count == XTILE_ATTENTION_TOKENS && head_dim == XTILE_ATTENTION_HEAD_DIM) {
+        attention_scores_xtile(query, key, scores, head_count,
+                               query_zero_point, key_zero_point);
+        return;
+    }
+#endif
     const size_t hidden_size = head_count * head_dim;
 
     for (size_t h = 0; h < head_count; ++h) {
@@ -209,6 +284,14 @@ void attention_context_i8(
     int32_t value_zero_point
 )
 {
+#if defined(ATTENTION_USE_XTILE) && ATTENTION_USE_XTILE
+    if (token_count == XTILE_ATTENTION_TOKENS && head_dim == XTILE_ATTENTION_HEAD_DIM &&
+        value_zero_point >= INT8_MIN && value_zero_point <= INT8_MAX) {
+        attention_context_xtile(probabilities, value, context, head_count,
+                                value_zero_point);
+        return;
+    }
+#endif
     const size_t hidden_size = head_count * head_dim;
 
     for (size_t h = 0; h < head_count; ++h) {

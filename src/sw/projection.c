@@ -43,6 +43,44 @@ static void invalidate_dma_output(const void *buffer, size_t bytes)
 }
 #endif
 
+void xtile_matmul_bt_i8(
+    const void *a, const int8_t *bt, void *c,
+    size_t m, size_t n, size_t k, bool a_is_i32,
+    int32_t a_zero_point, int32_t bt_zero_point
+)
+{
+    const uint64_t cfg =
+        (uint64_t)a_is_i32 |
+        (UINT64_C(7) << 2) |
+        (UINT64_C(7) << 5) |
+        ((uint64_t)m << 8) |
+        ((uint64_t)n << 18) |
+        ((uint64_t)k << 28);
+
+    xtile_cfg(cfg);
+    xtile_set_ab(a, bt);
+    xtile_set_c(c);
+    xtile_set_zp(a_zero_point, bt_zero_point);
+#if defined(XTILE_DMA_CACHE_SYNC) && XTILE_DMA_CACHE_SYNC
+    const size_t a_bytes = a_is_i32 ? sizeof(int32_t) : sizeof(int8_t);
+    const size_t c_bytes = a_is_i32 ? sizeof(int64_t) : sizeof(int32_t);
+    const size_t output_bytes = m * n * c_bytes;
+    dma_fence();
+    clean_dma_input(a, m * k * a_bytes);
+    clean_dma_input(bt, n * k * sizeof(*bt));
+    /* Preserve dirty bytes on any partially shared output block before DMA. */
+    flush_dma_output(c, output_bytes);
+    dma_fence();
+#endif
+    xtile_run();
+#if defined(XTILE_DMA_CACHE_SYNC) && XTILE_DMA_CACHE_SYNC
+    /* RUN completes after the DMA stores. Return ownership to the CPU. */
+    dma_fence();
+    invalidate_dma_output(c, output_bytes);
+    dma_fence();
+#endif
+}
+
 void projection_accumulate_i8(
     const int8_t *input,
     const int8_t *weights,
@@ -70,41 +108,9 @@ void projection_accumulate_i8(
         __builtin_trap();
     }
 
-    /*
-     * INT8 × INT8 -> INT32.
-     * Active tile: 8 × 8.
-     *
-     * A:  [token_count, input_features]
-     * BT: [output_features, input_features]
-     * C:  [token_count, output_features]
-     */
-    const uint64_t cfg =
-        (UINT64_C(7) << 2) |
-        (UINT64_C(7) << 5) |
-        ((uint64_t)token_count << 8) |
-        ((uint64_t)output_features << 18) |
-        ((uint64_t)input_features << 28);
-
-    xtile_cfg(cfg);
-    xtile_set_ab(input, weights);
-    xtile_set_c(output);
-    xtile_set_zp(input_zero_point, 0);
-#if defined(XTILE_DMA_CACHE_SYNC) && XTILE_DMA_CACHE_SYNC
-    const size_t output_bytes = token_count * output_features * sizeof(*output);
-    dma_fence();
-    clean_dma_input(input, token_count * input_features * sizeof(*input));
-    clean_dma_input(weights, output_features * input_features * sizeof(*weights));
-    /* Preserve dirty bytes on any partially shared output block before DMA. */
-    flush_dma_output(output, output_bytes);
-    dma_fence();
-#endif
-    xtile_run();
-#if defined(XTILE_DMA_CACHE_SYNC) && XTILE_DMA_CACHE_SYNC
-    /* RUN completes after the DMA stores. Return ownership to the CPU. */
-    dma_fence();
-    invalidate_dma_output(output, output_bytes);
-    dma_fence();
-#endif
+    xtile_matmul_bt_i8(input, weights, output,
+                      token_count, output_features, input_features,
+                      false, input_zero_point, 0);
 
     /*
      * RUN excludes bias.

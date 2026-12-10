@@ -313,7 +313,8 @@ build/fixtures/full/
 CV-Wally/Verilator for both `scalar` and `xtile-xreqr`. Use
 `tests/sw/full/Makefile.xreqr` for these backends. They share the same block
 parameters and numerical policy. The accelerated backend uses XTILE for dense
-projection accumulation and register-based XREQUANT for supported conversions.
+projections and the two attention matrix multiplications, and register-based
+XREQUANT for supported conversions. Softmax runs in C.
 
 Use `MODE=test` for eight complete inference chains and 64 block checks against
 the INT8 and INT32 golden data, with output and guard validation.
@@ -333,12 +334,13 @@ PROFILE,backend,case,-1,chain,raw_minstret
 For per-block and per-stage counts in Spike, use `REPORT=console`. A `forward`
 record measures one block. Use the `chain` record for the whole-chain comparison.
 
-On CV-Wally `rv64gc` with Verilator 5.036, one input through all eight blocks
-passed on both backends. The scalar run took **478,415,233 cycles** and
-`xtile-xreqr` took **62,380,071 cycles** with DMA cache maintenance enabled.
-That gives a **7.67× speedup at the same clock frequency**. The
-[full-block simulation guide](tests/sw/full/README.md) lists the measured
-counters and commands.
+On CV-Wally `rv64gc` with Verilator 5.036, the optimized `xtile-xreqr` build
+passed the one-input, eight-block self-check with the data cache and DMA cache
+maintenance enabled. It retired **26,956,444 instructions** and took
+**44,259,503 cycles**, **29.05% fewer cycles** than the earlier XTILE + XREQUANT
+run and a **10.81× speedup** over the measured scalar baseline of 478,415,233
+cycles at the same clock frequency. The [full-block simulation guide](tests/sw/full/README.md)
+lists all three runs and the profiling commands.
 
 ## Export new W8A8 TFLite blocks
 

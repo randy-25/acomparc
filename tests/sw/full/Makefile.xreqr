@@ -69,7 +69,8 @@ CPPFLAGS += -I "$(SW_DIR)" -I "$(SW_DIR)/blocks" \
     -I "$(PARAMS_DIR)" -I "$(GOLDEN_DIR)" -DPROFILE_ONLY=$(PROFILE_FLAG) \
     -DPROFILE_CASE_COUNT=$(PROFILE_CASES) -DBUILD_BACKEND_NAME='"$(BACKEND)"' \
     -DBUILD_XREQR=$(XREQR_FLAG) -DBUILD_SIGNATURE=$(SIGNATURE_FLAG) \
-    -DXTILE_DMA_CACHE_SYNC=$(XTILE_DMA_CACHE_SYNC)
+    -DXTILE_DMA_CACHE_SYNC=$(XTILE_DMA_CACHE_SYNC) \
+    -DATTENTION_USE_XTILE=$(if $(filter xtile-xreqr,$(BACKEND)),1,0)
 CFLAGS := -std=gnu11 -O2 -Wall -Wextra -march=$(ISA) -mabi=lp64 -mcmodel=medany \
     -fno-tree-loop-distribute-patterns
 LDFLAGS := -march=$(ISA) -mabi=lp64 -mcmodel=medany -nostdlib -static -T "$(LINK_SCRIPT)"
