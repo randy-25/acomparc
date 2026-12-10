@@ -1,0 +1,41 @@
+****************************************
+Report : constraint
+Design : wallypipelinedcorewrapper
+Version: U-2022.12-SP6
+Date   : Wed Dec  9 11:11:26 2026
+****************************************
+
+                                                   Weighted
+    Group (min_delay/hold)       Cost     Weight     Cost     Scenario
+    --------------------------------------------------------------------
+    **default**                  0.00      1.00      0.00     default
+    **async_default**            0.00      1.00      0.00     default
+    **clock_gating_default**     0.00      1.00      0.00     default
+    **in2reg_default**           0.00      0.10      0.00     default
+    **reg2out_default**          0.00      0.10      0.00     default
+    **in2out_default**           0.00      0.10      0.00     default
+    clk                          0.19      1.00      0.19     default
+    --------------------------------------------------------------------
+    min_delay/hold                                   0.19
+
+                                                   Weighted
+    Group (max_delay/setup)      Cost     Weight     Cost     Scenario
+    --------------------------------------------------------------------
+    **default**                  0.00      1.00      0.00     default
+    **async_default**            0.00      1.00      0.00     default
+    **clock_gating_default**     0.00      1.00      0.00     default
+    **in2reg_default**           0.62      0.10      0.06     default
+    **reg2out_default**          0.57      0.10      0.06     default
+    **in2out_default**           0.06      0.10      0.01     default
+    clk                          1.54      1.00      1.54     default
+    --------------------------------------------------------------------
+    max_delay/setup                                  1.66
+
+    Constraint                                       Cost
+    -----------------------------------------------------
+    min_delay/hold                                   0.19  (VIOLATED)
+    max_delay/setup                                  1.66  (VIOLATED)
+    max_transition                                   0.00  (MET)
+    max_capacitance                              181475.44  (VIOLATED)
+    min_capacitance                                  0.00  (MET)
+1
