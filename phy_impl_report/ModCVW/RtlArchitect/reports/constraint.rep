@@ -1,8 +1,8 @@
 ****************************************
 Report : constraint
-Design : wallypipelinedcorewrapper
+Design : wallypipelinedsocwrapper
 Version: U-2022.12-SP6
-Date   : Wed Dec  9 11:11:26 2026
+Date   : Fri Dec 11 09:58:08 2026
 ****************************************
 
                                                    Weighted
@@ -14,9 +14,9 @@ Date   : Wed Dec  9 11:11:26 2026
     **in2reg_default**           0.00      0.10      0.00     default
     **reg2out_default**          0.00      0.10      0.00     default
     **in2out_default**           0.00      0.10      0.00     default
-    clk                          0.19      1.00      0.19     default
+    clk                          0.22      1.00      0.22     default
     --------------------------------------------------------------------
-    min_delay/hold                                   0.19
+    min_delay/hold                                   0.22
 
                                                    Weighted
     Group (max_delay/setup)      Cost     Weight     Cost     Scenario
@@ -24,18 +24,18 @@ Date   : Wed Dec  9 11:11:26 2026
     **default**                  0.00      1.00      0.00     default
     **async_default**            0.00      1.00      0.00     default
     **clock_gating_default**     0.00      1.00      0.00     default
-    **in2reg_default**           0.62      0.10      0.06     default
-    **reg2out_default**          0.57      0.10      0.06     default
-    **in2out_default**           0.06      0.10      0.01     default
-    clk                          1.54      1.00      1.54     default
+    **in2reg_default**           1.20      0.10      0.12     default
+    **reg2out_default**          1.63      0.10      0.16     default
+    **in2out_default**           0.24      0.10      0.02     default
+    clk                          2.64      1.00      2.64     default
     --------------------------------------------------------------------
-    max_delay/setup                                  1.66
+    max_delay/setup                                  2.95
 
     Constraint                                       Cost
     -----------------------------------------------------
-    min_delay/hold                                   0.19  (VIOLATED)
-    max_delay/setup                                  1.66  (VIOLATED)
+    min_delay/hold                                   0.22  (VIOLATED)
+    max_delay/setup                                  2.95  (VIOLATED)
     max_transition                                   0.00  (MET)
-    max_capacitance                              181475.44  (VIOLATED)
+    max_capacitance                              664142.81  (VIOLATED)
     min_capacitance                                  0.00  (MET)
 1

@@ -7,9 +7,9 @@ Warning: Design has unannotated black box outputs. (PWR-428)
 Report : power
         -hier
         -analysis_effort low
-Design : wallypipelinedcorewrapper
+Design : wallypipelinedsocwrapper
 Version: X-2025.06
-Date   : Wed Dec  9 10:30:43 2026
+Date   : Fri Dec 11 02:23:47 2026
 ****************************************
 
 
@@ -36,5 +36,5 @@ Power-specific unit information :
                                        Switch   Int      Leak     Total
 Hierarchy                              Power    Power    Power    Power    %
 --------------------------------------------------------------------------------
-wallypipelinedcorewrapper              9.70e+03 1.62e+05 4.12e+10 2.13e+05 100.0
+wallypipelinedsocwrapper               2.11e+04 6.80e+05 9.11e+11 1.61e+06 100.0
 1

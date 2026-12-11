@@ -1,8 +1,8 @@
 ****************************************
 Report : qor
-Design : wallypipelinedcorewrapper
+Design : wallypipelinedsocwrapper
 Version: U-2022.12-SP6
-Date   : Wed Dec  9 11:11:22 2026
+Date   : Fri Dec 11 09:56:58 2026
 ****************************************
 Information: Timer using 'Estimated Delay Calculation'. (TIM-050)
 
@@ -10,60 +10,60 @@ Information: Timer using 'Estimated Delay Calculation'. (TIM-050)
 Scenario           'default'
 Timing Path Group  '**in2reg_default**'
 ----------------------------------------
-Levels of Logic:                     44
-Critical Path Length:              1.58
-Critical Path Slack:              -0.62
+Levels of Logic:                     62
+Critical Path Length:              2.36
+Critical Path Slack:              -1.20
 Critical Path Clk Period:          1.00
-Total Negative Slack:           -878.95
-No. of Violating Paths:            3788
+Total Negative Slack:          -6287.84
+No. of Violating Paths:           11293
 ----------------------------------------
 
 Scenario           'default'
 Timing Path Group  '**reg2out_default**'
 ----------------------------------------
-Levels of Logic:                     41
-Critical Path Length:              1.65
-Critical Path Slack:              -0.57
+Levels of Logic:                     76
+Critical Path Length:              2.85
+Critical Path Slack:              -1.63
 Critical Path Clk Period:          1.00
-Total Negative Slack:            -32.56
-No. of Violating Paths:              63
+Total Negative Slack:            -95.53
+No. of Violating Paths:              66
 ----------------------------------------
 
 Scenario           'default'
 Timing Path Group  '**in2out_default**'
 ----------------------------------------
-Levels of Logic:                     29
-Critical Path Length:              1.06
-Critical Path Slack:              -0.06
+Levels of Logic:                     38
+Critical Path Length:              1.24
+Critical Path Slack:              -0.24
 Critical Path Clk Period:          1.00
-Total Negative Slack:             -2.07
-No. of Violating Paths:              53
+Total Negative Slack:            -11.71
+No. of Violating Paths:              66
 ----------------------------------------
 
 Scenario           'default'
 Timing Path Group  'clk'
 ----------------------------------------
-Levels of Logic:                     61
-Critical Path Length:              2.57
-Critical Path Slack:              -1.54
+Levels of Logic:                    104
+Critical Path Length:              4.03
+Critical Path Slack:              -2.64
 Critical Path Clk Period:          1.00
-Total Negative Slack:          -3471.91
-No. of Violating Paths:            5560
-Worst Hold Violation:             -0.19
-Total Hold Violation:           -373.86
-No. of Hold Violations:            5541
+Total Negative Slack:         -26379.37
+No. of Violating Paths:           18590
+Worst Hold Violation:             -0.22
+Total Hold Violation:           -909.89
+No. of Hold Violations:           18959
 ----------------------------------------
 
 
 Cell Count
 ----------------------------------------
-Hierarchical Cell Count:              0
-Hierarchical Port Count:              0
-Leaf Cell Count:                  80509
-Buf/Inv Cell Count:               15712
-Buf Cell Count:                    4941
-Inv Cell Count:                   10771
-Combinational Cell Count:         72413
+Hierarchical Cell Count:              2
+Hierarchical Port Count:            633
+Leaf Cell Count:                1196030
+Buf/Inv Cell Count:              205300
+Buf Cell Count:                   82584
+Inv Cell Count:                  122716
+Combinational Cell Count:       1104865
    Single-bit Isolation Cell Count:                        0
    Multi-bit Isolation Cell Count:                         0
    Isolation Cell Banking Ratio:                           0.00%
@@ -73,10 +73,10 @@ Combinational Cell Count:         72413
    Single-bit ELS Cell Count:                              0
    Multi-bit ELS Cell Count:                               0
    ELS Cell Banking Ratio:                                 0.00%
-Sequential Cell Count:             8096
-   Integrated Clock-Gating Cell Count:                     217
+Sequential Cell Count:            91165
+   Integrated Clock-Gating Cell Count:                     5067
    Sequential Macro Cell Count:                            600
-   Single-bit Sequential Cell Count:                       7279
+   Single-bit Sequential Cell Count:                       85498
    Multi-bit Sequential Cell Count:                        0
    Sequential Cell Banking Ratio:                          0.00%
    BitsPerflop:                                            1.00
@@ -86,27 +86,27 @@ Macro Count:                        600
 
 Area
 ----------------------------------------
-Combinational Area:           209811.88
-Noncombinational Area:         50651.66
-Buf/Inv Area:                  57013.65
-Total Buffer Area:             23279.34
-Total Inverter Area:           33734.31
+Combinational Area:          3326396.78
+Noncombinational Area:        616621.20
+Buf/Inv Area:                 816701.15
+Total Buffer Area:            389887.65
+Total Inverter Area:          426813.50
 Macro/Black Box Area:        3046201.20
 Net Area:                             0
-Net XLength:                 4423585.22
-Net YLength:                 4157006.15
+Net XLength:                 35616128.77
+Net YLength:                 36274488.29
 ----------------------------------------
-Cell Area (netlist):                        3306664.75
-Cell Area (netlist and physical only):      3306664.75
-Net Length:                  8580591.37
+Cell Area (netlist):                        6989219.19
+Cell Area (netlist and physical only):      6989219.19
+Net Length:                  71890617.07
 
 
 Design Rules
 ----------------------------------------
-Total Number of Nets:             90540
-Nets with Violations:              8385
+Total Number of Nets:           1267425
+Nets with Violations:             49683
 Max Trans Violations:                 0
-Max Cap Violations:                8385
+Max Cap Violations:               49683
 ----------------------------------------
 
 1

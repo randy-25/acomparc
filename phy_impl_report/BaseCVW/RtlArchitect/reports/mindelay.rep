@@ -8,14 +8,14 @@ Report : timing
         -nets
         -transition_time
         -capacitance
-Design : wallypipelinedcorewrapper
+Design : wallypipelinedsocwrapper
 Version: U-2022.12-SP6
-Date   : Wed Dec  9 20:26:58 2026
+Date   : Thu Dec 10 10:07:09 2026
 ****************************************
 Information: Timer using 'Estimated Delay Calculation'. (TIM-050)
 
-  Startpoint: dut/lsu/hptw.hptw/PTEReg/q_reg[63]_rep7 (rising edge-triggered flip-flop clocked by clk)
-  Endpoint: dut/lsu/bus.dcache.dcache/CacheWays[0]/word[0].wordram.CacheDataMem/genblk1.sram1A/sram_byte[15].sramIP (rising edge-triggered flip-flop clocked by clk)
+  Startpoint: dut/core/lsu/bus.dcache.dcache/cachefsm/CurrState_reg[2] (rising edge-triggered flip-flop clocked by clk)
+  Endpoint: dut/core/lsu/bus.dcache.dcache/CacheWays[0]/word[0].wordram.CacheDataMem/genblk1.sram1A/sram_byte[0].sramIP (rising edge-triggered flip-flop clocked by clk)
   Mode: default
   Corner: default
   Scenario: default
@@ -27,32 +27,35 @@ Information: Timer using 'Estimated Delay Calculation'. (TIM-050)
   clock clk (rise edge)                                                        0.00      0.00
   clock network delay (ideal)                                                 -0.16     -0.16
 
-  dut/lsu/hptw.hptw/PTEReg/q_reg[63]_rep7/CLK (DFFX1_RVT)            0.00      0.00     -0.16 r
-  dut/lsu/hptw.hptw/PTEReg/q_reg[63]_rep7/QN (DFFX1_RVT)             0.03      0.07     -0.09 r
-  ctmn_8474_rep_net_62215 (net)                     1      1.10
-  ctmi_21470/Y (AND2X4_RVT)                                          0.03      0.04     -0.05 r
-  dut/lsu/bus.dcache.CacheRWM[0] (net)              2     28.07
-  dut/lsu/bus.dcache.dcache/ctmi_24521/Y (AND3X2_RVT)                0.03      0.04     -0.01 r
-  dut/lsu/bus.dcache.dcache/ctmn_21983 (net)        3      7.49
-  ctmi_50197/Y (OR2X1_RVT)                                           0.03      0.04      0.03 r
-  ctmn_52693 (net)                                  7      6.34
-  ctmTdsLR_1_82767/Y (OA21X2_RVT)                                    0.03      0.05      0.08 r
-  HFSNET_11054 (net)                                2      9.52
-  HFSINV_24402_81044/Y (IBUFFX32_RVT)                                0.03      0.04      0.12 f
-  HFSNET_11053 (net)                               17     82.73
-  dut/lsu/bus.dcache.dcache/CacheWays[0]/word[0].wordram.CacheDataMem/genblk1.sram1A/sram_byte[15].sramIP/A[0] (SRAM1RW64x8)
-                                                                     0.03      0.00      0.12 f
-  data arrival time                                                                      0.12
+  dut/core/lsu/bus.dcache.dcache/cachefsm/CurrState_reg[2]/CLK (DFFX1_RVT)
+                                                                     0.00      0.00     -0.16 r
+  dut/core/lsu/bus.dcache.dcache/cachefsm/CurrState_reg[2]/QN (DFFX1_RVT)
+                                                                     0.03      0.08     -0.08 r
+  dut/core/lsu/bus.dcache.dcache/ctmn_22612 (net)
+                                                    2      3.80
+  HFSBUF_312_279331/Y (NBUFFX8_RVT)                                  0.03      0.03     -0.05 r
+  HFSNET_13806 (net)                               11      9.91
+  ctmi_172804/Y (AO21X1_RVT)                                         0.03      0.06      0.00 r
+  ctmn_313034 (net)                                 6      6.93
+  ctmi_226148/Y (OAI21X2_RVT)                                        0.03      0.06      0.07 f
+  ctmn_313426 (net)                                 2      2.57
+  HFSINV_24522_288131/Y (IBUFFX32_RVT)                               0.03      0.02      0.08 r
+  HFSNET_21174 (net)                                2     48.25
+  HFSINV_22863_288115/Y (INVX16_RVT)                                 0.03      0.01      0.10 f
+  HFSNET_21158 (net)                                2     50.62
+  dut/core/lsu/bus.dcache.dcache/CacheWays[0]/word[0].wordram.CacheDataMem/genblk1.sram1A/sram_byte[0].sramIP/A[5] (SRAM1RW64x8)
+                                                                     0.03      0.00      0.10 f
+  data arrival time                                                                      0.10
 
   clock clk (rise edge)                                                        0.00      0.00
-  clock network delay (ideal)                                                  0.20      0.20
-  dut/lsu/bus.dcache.dcache/CacheWays[0]/word[0].wordram.CacheDataMem/genblk1.sram1A/sram_byte[15].sramIP/CE (SRAM1RW64x8)
-                                                                     0.00      0.00      0.20 r
-  library hold time                                                            0.07      0.27
-  data required time                                                                     0.27
+  clock network delay (ideal)                                                  0.18      0.18
+  dut/core/lsu/bus.dcache.dcache/CacheWays[0]/word[0].wordram.CacheDataMem/genblk1.sram1A/sram_byte[0].sramIP/CE (SRAM1RW64x8)
+                                                                     0.00      0.00      0.18 r
+  library hold time                                                            0.07      0.25
+  data required time                                                                     0.25
   ----------------------------------------------------------------------------------------------------
-  data required time                                                                     0.27
-  data arrival time                                                                     -0.12
+  data required time                                                                     0.25
+  data arrival time                                                                     -0.10
   ----------------------------------------------------------------------------------------------------
   slack (VIOLATED)                                                                      -0.16
 

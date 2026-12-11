@@ -1,9 +1,3 @@
-// Config syn_sram_rv64gc_noAtomic automatically derived from syn_sram_rv64gc_noMulDiv on Thu Sep 17 12:21:45 2026 using derivgen.pl
-// Config syn_sram_rv64gc_noMulDiv automatically derived from syn_sram_rv64gc_noFPU on Thu Sep 17 12:21:45 2026 using derivgen.pl
-// Config syn_sram_rv64gc_noFPU automatically derived from syn_sram_rv64gc_noPriv on Thu Sep 17 12:21:45 2026 using derivgen.pl
-// Config syn_sram_rv64gc_noPriv automatically derived from syn_sram_rv64gc_pmp0 on Thu Sep 17 12:21:45 2026 using derivgen.pl
-// Config syn_sram_rv64gc_pmp0 automatically derived from syn_sram_rv64gc on Thu Sep 17 12:21:45 2026 using derivgen.pl
-// Config syn_sram_rv64gc automatically derived from rv64gc on Thu Sep 17 12:21:45 2026 using derivgen.pl
 //////////////////////////////////////////
 // config.vh
 //
@@ -45,7 +39,7 @@ localparam logic E_SUPPORTED = 0;
 
 // Integer instruction set extensions
 localparam logic ZIFENCEI_SUPPORTED = 1; // Instruction-Fetch fence
-localparam logic ZICSR_SUPPORTED = 0; // CSR Instructions
+localparam logic ZICSR_SUPPORTED    = 1; // CSR Instructions
 localparam logic ZICCLSM_SUPPORTED  = 1; // Misaligned loads/stores
 localparam logic ZICOND_SUPPORTED   = 1; // Integer conditional operations
 localparam logic ZIMOP_SUPPORTED    = 1; // May-be-operations
@@ -53,13 +47,13 @@ localparam logic ZCMOP_SUPPORTED    = 1; // Compressed may-be-operations
 
 // Multiplication & division extensions
 // M implies (and in the configuration file requires) Zmmul
-localparam logic M_SUPPORTED = 0;
-localparam logic ZMMUL_SUPPORTED = 0;
+localparam logic M_SUPPORTED     = 1;
+localparam logic ZMMUL_SUPPORTED = 1;
 
 // Atomic extensions
 // A extension is Zaamo + Zalrsc
-localparam logic ZAAMO_SUPPORTED = 0;
-localparam logic ZALRSC_SUPPORTED = 0;
+localparam logic ZAAMO_SUPPORTED  = 1;
+localparam logic ZALRSC_SUPPORTED = 1;
 localparam logic ZABHA_SUPPORTED  = 1; // Byte and halfword AMOs
 
 // Bit manipulation extensions
@@ -84,11 +78,11 @@ localparam logic ZKNH_SUPPORTED = 1;
 localparam logic ZCA_SUPPORTED = 1;
 localparam logic ZCB_SUPPORTED = 1;
 localparam logic ZCF_SUPPORTED = 0; // RV32 only, requires F
-localparam logic ZCD_SUPPORTED = 0; // requires D
+localparam logic ZCD_SUPPORTED = 1; // requires D
 
 // Floating point extensions
-localparam logic F_SUPPORTED = 0;
-localparam logic D_SUPPORTED = 0;
+localparam logic F_SUPPORTED   = 1;
+localparam logic D_SUPPORTED   = 1;
 localparam logic Q_SUPPORTED   = 0;
 localparam logic ZFH_SUPPORTED = 1;
 localparam logic ZFA_SUPPORTED = 1;
@@ -148,7 +142,7 @@ localparam IDIV_BITSPERCYCLE = 32'd4;
 localparam logic IDIV_ON_FPU = 1;
 
 // Legal number of PMP entries are 0, 16, or 64
-localparam PMP_ENTRIES = 32'd0;
+localparam PMP_ENTRIES = 32'd16;
 
 // grain size should be a full cache line to avoid problems with accesses within a cache line
 // that span grain boundaries but are handled without a spill
@@ -165,19 +159,19 @@ localparam WFI_TIMEOUT_BIT = 32'd16;
 // Range should be a thermometer code with 0's in the upper bits and 1s in the lower bits
 localparam logic DTIM_SUPPORTED = 0;
 localparam logic [63:0] DTIM_BASE        = 64'h80000000;
-localparam logic [63:0] DTIM_RANGE = 64'h1FF;
+localparam logic [63:0] DTIM_RANGE       = 64'h007FFFFF;
 localparam logic IROM_SUPPORTED = 0;
 localparam logic [63:0] IROM_BASE        = 64'h80000000;
-localparam logic [63:0] IROM_RANGE = 64'h1FF;
+localparam logic [63:0] IROM_RANGE       = 64'h007FFFFF;
 localparam logic BOOTROM_SUPPORTED = 1;
 localparam logic [63:0] BOOTROM_BASE     = 64'h00001000;
 localparam logic [63:0] BOOTROM_RANGE    = 64'h00000FFF;
 localparam logic BOOTROM_PRELOAD = 1'b0;
-localparam logic UNCORE_RAM_SUPPORTED = 1;
+localparam logic UNCORE_RAM_SUPPORTED = 0;
 localparam logic [63:0] UNCORE_RAM_BASE  = 64'h80000000;
 localparam logic [63:0] UNCORE_RAM_RANGE = 64'h07FFFFFF;
 localparam logic UNCORE_RAM_PRELOAD = 1'b0;
-localparam logic EXT_MEM_SUPPORTED = 0;
+localparam logic EXT_MEM_SUPPORTED = 1;
 localparam logic [63:0] EXT_MEM_BASE     = 64'h80000000;
 localparam logic [63:0] EXT_MEM_RANGE    = 64'h07FFFFFF;
 localparam logic CLINT_SUPPORTED = 1;

@@ -1,24 +1,25 @@
  
 ****************************************
 Report : qor
-Design : wallypipelinedcorewrapper
+Design : wallypipelinedsocwrapper
 Version: X-2025.06
-Date   : Wed Dec  9 10:30:27 2026
+Date   : Fri Dec 11 02:19:49 2026
 ****************************************
 
 
   Timing Path Group 'clk'
   -----------------------------------
-  Levels of Logic:          64.000000
-  Critical Path Length:      2.516677
-  Critical Path Slack:      -1.542856
+  Levels of Logic:          89.000000
+  Critical Path Length:      4.087948
+  Critical Path Slack:      -3.056933
   Critical Path Clk Period:  1.000000
-  Total Negative Slack: -11169.507812
+  Total Negative Slack:
+                       -120042.820312
   No. of Violating Paths:
-                         11921.000000
-  Worst Hold Violation:     -0.002851
-  Total Hold Violation:     -0.002851
-  No. of Hold Violations:    1.000000
+                         79994.000000
+  Worst Hold Violation:      0.000000
+  Total Hold Violation:      0.000000
+  No. of Hold Violations:    0.000000
   -----------------------------------
 
 
@@ -26,41 +27,45 @@ Date   : Wed Dec  9 10:30:27 2026
   -----------------------------------
   Hierarchical Cell Count:          0
   Hierarchical Port Count:          0
-  Leaf Cell Count:             110209
-  Buf/Inv Cell Count:           26883
-  Buf Cell Count:                8240
-  Inv Cell Count:               18643
+  Leaf Cell Count:            1756159
+  Buf/Inv Cell Count:          357950
+  Buf Cell Count:              190939
+  Inv Cell Count:              167011
   CT Buf/Inv Cell Count:            0
-  Combinational Cell Count:    102242
-  Sequential Cell Count:         7967
+  Combinational Cell Count:   1669540
+  Sequential Cell Count:        86619
   Macro Count:                      0
   -----------------------------------
 
 
   Area
   -----------------------------------
-  Combinational Area:   271335.570854
-  Noncombinational Area: 49440.666930
-  Buf/Inv Area:          55438.972329
-  Total Buffer Area:     27208.148458
-  Total Inverter Area:   28230.823871
+  Combinational Area:  4856011.488589
+  Noncombinational Area:
+                        590789.764689
+  Buf/Inv Area:        1157847.779838
+  Total Buffer Area:    812448.040211
+  Total Inverter Area:  345399.739627
   Macro/Black Box Area:
                        3046655.320312
   Net Area:                  0.000000
-  Net XLength        : 2667297.000000
-  Net YLength        : 2634909.250000
+  Net XLength        :
+                      72057216.000000
+  Net YLength        :
+                      71600824.000000
   -----------------------------------
-  Cell Area:           3367431.558097
-  Design Area:         3367431.558097
-  Net Length        :  5302206.000000
+  Cell Area:           8493456.573591
+  Design Area:         8493456.573591
+  Net Length        :
+                     143658048.000000
 
 
   Design Rules
   -----------------------------------
-  Total Number of Nets:        118187
-  Nets With Violations:           274
-  Max Trans Violations:            33
-  Max Cap Violations:             274
+  Total Number of Nets:       1813608
+  Nets With Violations:          7098
+  Max Trans Violations:          1443
+  Max Cap Violations:            7083
   -----------------------------------
 
 
@@ -68,19 +73,19 @@ Date   : Wed Dec  9 10:30:27 2026
 
   Compile CPU Statistics
   -----------------------------------------
-  Resource Sharing:                0.000000
-  Logic Optimization:              0.000000
-  Mapping Optimization:            502.084229
+  Resource Sharing:                1832.449219
+  Logic Optimization:              4819.243164
+  Mapping Optimization:            4825.488281
   -----------------------------------------
-  Overall Compile Time:            600.248413
-  Overall Compile Wall Clock Time: 604.148926
+  Overall Compile Time:            20566.080078
+  Overall Compile Wall Clock Time: 20913.021484
 
   --------------------------------------------------------------------
 
-  Design  WNS: 1.542856  TNS: 11169.507812  Number of Violating Paths: 11921
+  Design  WNS: 3.056933  TNS: 120042.820312  Number of Violating Paths: 79994
 
 
-  Design (Hold)  WNS: 0.002851  TNS: 0.002851  Number of Violating Paths: 1
+  Design (Hold)  WNS: 0.000000  TNS: 0.000000  Number of Violating Paths: 0
 
   --------------------------------------------------------------------
 

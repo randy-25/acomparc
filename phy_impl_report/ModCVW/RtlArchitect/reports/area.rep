@@ -1,38 +1,38 @@
 ****************************************
 Report : area
-Design : wallypipelinedcorewrapper
+Design : wallypipelinedsocwrapper
 Version: U-2022.12-SP6
-Date   : Wed Dec  9 11:11:26 2026
+Date   : Fri Dec 11 09:57:59 2026
 ****************************************
 Information: Base Cell (com): cell ISOLANDX2_RVT, w=1672, h=1672 (npin=3) Information: Base Cell (seq): cell RDFFSRARX2_RVT, w=8512, h=1672 (npin=7)
 
 
-Number of ports:                          488
-Number of nets:                         90540
-Number of cells:                        80509
-Number of combinational cells:          72413
-Number of sequential cells:              8096
+Number of ports:                          966
+Number of nets:                       1267984
+Number of cells:                      1196030
+Number of combinational cells:        1104865
+Number of sequential cells:             91165
 Number of macros/black boxes:             600
-Number of buf/inv:                      15712
-Number of references:                     115
+Number of buf/inv:                     205300
+Number of references:                     118
 
-Combinational area:                 209811.88
-Buf/Inv area:                        57013.65
-Noncombinational area:               50651.66
+Combinational area:                3326396.78
+Buf/Inv area:                       816701.15
+Noncombinational area:              616621.20
 Macro/Black Box area:              3046201.20
 
-Total cell area:                   3306664.75
+Total cell area:                   6989219.19
 
-Core Area:                        4638371
-Aspect Ratio:                      0.9999
-Utilization Ratio:                 0.1801
+Core Area:                        8761433
+Aspect Ratio:                      0.9996
+Utilization Ratio:                 0.7080
 
 The above information was reported from the logical library. The following are from the physical library:
 
-Total moveable cell area:        260463.5
+Total moveable cell area:       3943018.0
 Total fixed cell area:          3046201.2
-Total physical cell area:       3306664.7
-Core area:                          0.000, 0.000, 2153.840, 2153.536
+Total physical cell area:       6989219.2
+Core area:                          0.000, 0.000, 2960.504, 2959.440
 
 
 Hierarchical area distribution
@@ -43,9 +43,11 @@ Hierarchical area distribution
 Hierarchical cell                 Absolute      Percent  Combi-       Noncombi-    Black-
                                   Total         Total    national     national     boxes         Design
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------
-wallypipelinedcorewrapper           3306664.75    100.0    209811.88     50651.66    3046201.20  wallypipelinedcorewrapper
+wallypipelinedsocwrapper            6989219.19    100.0   3317397.80    593149.99    3046201.20  wallypipelinedsocwrapper
+dut/core/ifu/immu.immu/tlb.tlb/tlbram        15778.02      0.2      4147.88     11630.14         0.00 tlbram_32_725508
+dut/core/lsu/dmmu.dmmu/tlb.tlb/tlbram        16692.18      0.2      4851.10     11841.08         0.00 tlbram_32_725508_0
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------
-Total                                                      209811.88     50651.66    3046201.20
+Total                                                     3326396.78    616621.20    3046201.20
 
 Area of detected synthetic parts
 --------------------------------
@@ -53,27 +55,85 @@ Area of detected synthetic parts
 
 Estimated area of ungrouped synthetic parts
 -------------------------------------------
-                                        Estimated   Perc. of 
- Module                 Implem.  Count       Area  cell area 
--------------------------------------------------------------
- DP_OP_134_46106_23041  str          1    1880.06       0.1% 
- DP_OP_135_46106_23041  str          1    1836.07       0.1% 
- DP_OP_136_12554_23041  str          1    1144.09       0.0% 
- DP_OP_137_12554_23041  str          1    1146.43       0.0% 
- DP_OP_417_40264_32167  str          1     923.66       0.0% 
- DP_OP_69_44642_60153   str          1    1997.00       0.1% 
- DW01_add               pparch      16   13129.58       0.4% 
- DW01_ash               str         12    3279.70       0.1% 
- DW01_cmp2              pparch       9     102.77       0.0% 
- DW01_cmp6              pparch      33    3168.37       0.1% 
- DW01_sub               pparch       6    2733.94       0.1% 
- DW_mult_tc             pparch       4   58464.11       1.8% 
- DW_rash                str         30   15177.88       0.5% 
--------------------------------------------------------------
- Datapath Subtotal:                  6    8927.31       0.3% 
- Total:                            116  104983.67       3.2% 
+                                                Estimated   Perc. of 
+ Module                        Implem.  Count        Area  cell area 
+---------------------------------------------------------------------
+ DP_OP_133_1686_23041          str          1     1844.61       0.0% 
+ DP_OP_134_1686_23041          str          1     1852.15       0.0% 
+ DP_OP_135_4870_23041          str          1     1144.84       0.0% 
+ DP_OP_136_4870_23041          str          1     1161.25       0.0% 
+ DP_OP_14_42828_58214          str          1     2277.21       0.0% 
+ DP_OP_180_51318_51845         str          1      708.96       0.0% 
+ DP_OP_181_27532_51845         str          1       95.18       0.0% 
+ DP_OP_182_46262_51845         str          1      325.26       0.0% 
+ DP_OP_20_16860_57311          str         64   230607.96       3.3% 
+ DP_OP_239_6806_63725          str          1     2120.98       0.0% 
+ DP_OP_241_16711_63725         str          1      151.64       0.0% 
+ DP_OP_242_25459_23451         str          1       13.62       0.0% 
+ DP_OP_243_25453_23451         str          1       24.43       0.0% 
+ DP_OP_253_18923_11804         str          1     1005.34       0.0% 
+ DP_OP_262_13315_38442         str          1      567.17       0.0% 
+ DP_OP_263_5944_38442          str          1     1787.83       0.0% 
+ DP_OP_264_18285_38442         str          1      797.58       0.0% 
+ DP_OP_265_40267_38442         str          1       76.45       0.0% 
+ DP_OP_32_54662_48108          str          1       92.23       0.0% 
+ DP_OP_33_46826_48108          str          1       31.23       0.0% 
+ DP_OP_34_46826_48108          str          1       31.23       0.0% 
+ DP_OP_35_60804_48108          str          1       34.25       0.0% 
+ DP_OP_36_60804_48108          str          1       34.25       0.0% 
+ DP_OP_37_60804_48108          str          1       34.25       0.0% 
+ DP_OP_38_60804_48108          str          1       34.25       0.0% 
+ DP_OP_39_37639_18936          str          1     3954.47       0.1% 
+ DP_OP_40_59785_18936          str          1     4178.97       0.1% 
+ DP_OP_40_63073_26910          str          1      119.80       0.0% 
+ DP_OP_417_40264_51512         str          1      909.95       0.0% 
+ DP_OP_41_32889_18936          str          1      720.78       0.0% 
+ DP_OP_41_34512_26910          str          1       66.63       0.0% 
+ DP_OP_42_34757_26910          str          1       71.88       0.0% 
+ DP_OP_43_34757_26910          str          1       66.63       0.0% 
+ DP_OP_44_43337_26910          str          1       70.24       0.0% 
+ DP_OP_45_43337_26910          str          1       69.91       0.0% 
+ DP_OP_46_43337_26910          str          1       66.30       0.0% 
+ DP_OP_47_43337_26910          str          1       74.83       0.0% 
+ DP_OP_480_29181_49130         str          1      156.23       0.0% 
+ DP_OP_481_62249_49130         str          1      421.44       0.0% 
+ DP_OP_482_14134_49130         str          1      531.72       0.0% 
+ DP_OP_483_33266_49130         str          1       52.69       0.0% 
+ DP_OP_484_7033_49130          str          1      273.08       0.0% 
+ DP_OP_485_7033_49130          str          1      269.80       0.0% 
+ DP_OP_486_7033_49130          str          1      267.83       0.0% 
+ DP_OP_487_51417_49130         str          1     2841.42       0.0% 
+ DP_OP_488_51417_49130         str          1     3271.42       0.0% 
+ DP_OP_489_31135_49130         str          1     5631.38       0.1% 
+ DP_OP_48_54877_26910          str          1       75.82       0.0% 
+ DP_OP_490_50441_49130         str          1      415.53       0.0% 
+ DP_OP_491_50441_49130         str          1      435.22       0.0% 
+ DP_OP_492_50441_49130         str          1      421.44       0.0% 
+ DP_OP_493_50441_49130         str          1      514.32       0.0% 
+ DP_OP_494_20230_49130         str          1      153.61       0.0% 
+ DP_OP_495_20230_49130         str          1      179.54       0.0% 
+ DP_OP_496_20230_49130         str          1      153.61       0.0% 
+ DP_OP_497_20230_49130         str          1      203.83       0.0% 
+ DP_OP_498_64076_49130         str          1       53.82       0.0% 
+ DP_OP_499_50441_49130         str          1      354.15       0.0% 
+ DP_OP_500_50441_49130         str          1      330.85       0.0% 
+ DP_OP_501_50441_49130         str          1      337.41       0.0% 
+ DP_OP_72_13879_22188          str          1       54.48       0.0% 
+ DP_OP_72_49397_4310           str          1     1887.28       0.0% 
+ DW01_add                      pparch     178   134769.01       1.9% 
+ DW01_ash                      str         51    14802.96       0.2% 
+ DW01_cmp2                     pparch     435    16664.16       0.2% 
+ DW01_cmp6                     pparch     595    25081.78       0.4% 
+ DW01_sub                      pparch      52    24403.61       0.3% 
+ DW_div_tc_a_width18_b_width5  mlt          1     3593.40       0.1% 
+ DW_mult_tc                    pparch     132   771633.92      11.0% 
+ DW_mult_uns                   pparch       2    60479.87       0.9% 
+ DW_rash                       str         37    21568.08       0.3% 
+---------------------------------------------------------------------
+ Datapath Subtotal:                       125   276512.47       4.0% 
+ Total:                                  1608  1349509.26      19.3% 
 
-Subtotal of datapath cell area: 8927.31  0.3%  (estimated)
-Total synthetic cell area:      104983.67  3.2%  (estimated)
+Subtotal of datapath cell area: 276512.47  4.0%  (estimated)
+Total synthetic cell area:      1349509.26  19.3%  (estimated)
 
 1

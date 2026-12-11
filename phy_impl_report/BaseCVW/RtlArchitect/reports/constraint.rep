@@ -1,8 +1,8 @@
 ****************************************
 Report : constraint
-Design : wallypipelinedcorewrapper
+Design : wallypipelinedsocwrapper
 Version: U-2022.12-SP6
-Date   : Wed Dec  9 20:26:59 2026
+Date   : Thu Dec 10 10:07:10 2026
 ****************************************
 
                                                    Weighted
@@ -24,18 +24,18 @@ Date   : Wed Dec  9 20:26:59 2026
     **default**                  0.00      1.00      0.00     default
     **async_default**            0.00      1.00      0.00     default
     **clock_gating_default**     0.00      1.00      0.00     default
-    **in2reg_default**           0.59      0.10      0.06     default
-    **reg2out_default**          0.40      0.10      0.04     default
-    **in2out_default**           0.00      0.10      0.00     default
-    clk                          1.01      1.00      1.01     default
+    **in2reg_default**           1.12      0.10      0.11     default
+    **reg2out_default**          1.54      0.10      0.15     default
+    **in2out_default**           0.34      0.10      0.03     default
+    clk                          2.46      1.00      2.46     default
     --------------------------------------------------------------------
-    max_delay/setup                                  1.11
+    max_delay/setup                                  2.76
 
     Constraint                                       Cost
     -----------------------------------------------------
     min_delay/hold                                   0.16  (VIOLATED)
-    max_delay/setup                                  1.11  (VIOLATED)
+    max_delay/setup                                  2.76  (VIOLATED)
     max_transition                                   0.00  (MET)
-    max_capacitance                              220012.27  (VIOLATED)
+    max_capacitance                              223715.55  (VIOLATED)
     min_capacitance                                  0.00  (MET)
 1

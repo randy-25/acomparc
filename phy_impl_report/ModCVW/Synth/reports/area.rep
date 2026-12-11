@@ -1,9 +1,9 @@
  
 ****************************************
 Report : area
-Design : wallypipelinedcorewrapper
+Design : wallypipelinedsocwrapper
 Version: X-2025.06
-Date   : Wed Dec  9 10:30:28 2026
+Date   : Fri Dec 11 02:20:02 2026
 ****************************************
 
 Library(s) Used:
@@ -11,47 +11,47 @@ Library(s) Used:
     saed32rvt_tt1p05v25c (File: /usr/cadtool/ee6455/SAED32_EDK/lib/stdcell_rvt/db_nldm/saed32rvt_tt1p05v25c.db)
     saed32sram_tt1p05v25c (File: /usr/cadtool/ee6455/SAED32_EDK/lib/sram/db_nldm/saed32sram_tt1p05v25c.db)
 
-Number of ports:                          488
-Number of nets:                        118187
-Number of cells:                       110231
-Number of combinational cells:         102242
-Number of sequential cells:              7367
+Number of ports:                          333
+Number of nets:                       1813608
+Number of cells:                      1756311
+Number of combinational cells:        1669540
+Number of sequential cells:             86019
 Number of macros/black boxes:             600
-Number of buf/inv:                      26883
-Number of references:                      86
+Number of buf/inv:                     357950
+Number of references:                      98
 
-Combinational area:             271335.570854
-Buf/Inv area:                    55438.972329
-Noncombinational area:           49440.666930
+Combinational area:            4856011.488589
+Buf/Inv area:                  1157847.779838
+Noncombinational area:          590789.764689
 Macro/Black Box area:          3046655.320312
 Net Interconnect area:      undefined  (Wire load has zero net area)
 
-Total cell area:               3367431.558097
+Total cell area:               8493456.573591
 Total area:                 undefined
 
-Core Area:                   3567096
-Aspect Ratio:                 1.0007
-Utilization Ratio:            0.6630
+Core Area:                  11013717
+Aspect Ratio:                 1.0001
+Utilization Ratio:            0.6879
 
 
 The above information was reported from the logical library. The following are from the physical library:
 
-  Total moveable cell area: 3366977.4
+  Total moveable cell area: 8493002.4
   Total fixed cell area: 0.0
-  Total physical cell area: 3366977.4
- Core area: 0.000, 0.000, 1887.992, 1889.360
+  Total physical cell area: 8493002.4
+ Core area: 0.000, 0.000, 3318.464, 3318.920
 
 Hierarchical area distribution
 ------------------------------
 
-                                  Global cell area                  Local cell area
-                                  ---------------------  ------------------------------------- 
-Hierarchical cell                 Absolute      Percent  Combi-       Noncombi-   Black-
-                                  Total         Total    national     national    boxes         Design
---------------------------------  ------------  -------  -----------  ----------  ------------  ---------
-wallypipelinedcorewrapper         3367431.5581    100.0  271335.5709  49440.6669  3046655.3203  wallypipelinedcorewrapper
---------------------------------  ------------  -------  -----------  ----------  ------------  ---------
-Total                                                    271335.5709  49440.6669  3046655.3203
+                                  Global cell area                   Local cell area
+                                  ---------------------  --------------------------------------- 
+Hierarchical cell                 Absolute      Percent  Combi-        Noncombi-    Black-
+                                  Total         Total    national      national     boxes         Design
+--------------------------------  ------------  -------  ------------  -----------  ------------  ---------
+wallypipelinedsocwrapper          8493456.5736    100.0  4856011.4886  590789.7647  3046655.3203  wallypipelinedsocwrapper
+--------------------------------  ------------  -------  ------------  -----------  ------------  ---------
+Total                                                    4856011.4886  590789.7647  3046655.3203
 
 
 Area of detected synthetic parts
@@ -60,30 +60,169 @@ Area of detected synthetic parts
 
 Estimated area of ungrouped synthetic parts
 -------------------------------------------
-                                         Estimated  Perc. of
-  Module                Implem.  Count        Area cell area
-  --------------------- -------  ----- ----------- ---------
-  DP_OP_3213J1_122_3316     str      1   1752.0679      0.1%
-  DP_OP_3214J1_123_1246     str      1   1120.2654      0.0%
-  DP_OP_3215J1_124_4500     str      1   2230.8740      0.1%
-  DP_OP_3216J1_125_1246     str      1   1110.1007      0.0%
-  DP_OP_3217J1_126_4500     str      1   2203.6797      0.1%
-  DP_OP_3218J1_127_9829     str      1    295.0612      0.0%
-  DW01_add              apparch      1      3.8630      0.0%
-  DW01_add               pparch      8  12008.7723      0.4%
-  DW01_dec              apparch      3     85.7482      0.0%
-  DW01_dec               pparch      1    736.9993      0.0%
-  DW01_inc              apparch      5    226.0866      0.0%
-  DW01_sub               pparch      2   1842.5419      0.1%
-  DW_cmp                apparch     43   1231.1247      0.0%
-  DW_leftsh                astr     14   1931.8511      0.1%
-  DW_mult_tc             pparch      4  50517.1387      1.5%
-  DW_rightsh               astr     30   9129.0984      0.3%
-  --------------------- -------  ----- ----------- ---------
-  DP_OP Subtotal:                    6   8712.0488      0.3%
-  Total:                           117  86425.2729      2.6%
+                                            Estimated  Perc. of
+  Module                  Implem.  Count         Area cell area
+  ----------------------- -------  ----- ------------ ---------
+  DP_OP_162368J1_264_9573     str      1      97.5913      0.0%
+  DP_OP_162492J1_259_970      str      1     585.2933      0.0%
+  DP_OP_162493J1_260_3252     str      1     780.9837      0.0%
+  DP_OP_162537J1_122_1777     str      1    1733.5172      0.0%
+  DP_OP_162538J1_123_2514     str      1    1142.6312      0.0%
+  DP_OP_162539J1_124_584      str      1    2289.0730      0.0%
+  DP_OP_162540J1_125_2514     str      1    1133.2273      0.0%
+  DP_OP_162541J1_126_584      str      1    2287.5483      0.0%
+  DP_OP_162542J1_127_980      str      1     353.2600      0.0%
+  DP_OP_162543J1_128_4744     str      1    3763.6550      0.0%
+  DP_OP_162544J1_129_334      str      1     140.5416      0.0%
+  DP_OP_162545J1_130_520      str      1    3525.5171      0.0%
+  DP_OP_162546J1_131_7353     str      1     606.6415      0.0%
+  DP_OP_162547J1_132_6363     str      1    1857.2749      0.0%
+  DP_OP_162548J1_133_4170     str      1    1908.8751      0.0%
+  DP_OP_162549J1_134_6089     str      1     295.0612      0.0%
+  DP_OP_162550J1_135_7290     str      1   12621.3916      0.1%
+  DP_OP_162551J1_136_5108     str      1   12159.4238      0.1%
+  DP_OP_162552J1_137_5108     str      1   12040.7344      0.1%
+  DP_OP_162553J1_138_5108     str      1   12096.6475      0.1%
+  DP_OP_162554J1_139_5108     str      1   12096.6465      0.1%
+  DP_OP_162555J1_140_5108     str      1   12022.9453      0.1%
+  DP_OP_162556J1_141_5108     str      1   12096.3926      0.1%
+  DP_OP_162557J1_142_5108     str      1   12059.5420      0.1%
+  DP_OP_162558J1_143_9250     str      1    6792.2930      0.1%
+  DP_OP_162559J1_144_9250     str      1    6781.8721      0.1%
+  DP_OP_162560J1_145_9250     str      1    6787.2090      0.1%
+  DP_OP_162561J1_146_9250     str      1    6792.0381      0.1%
+  DP_OP_162562J1_147_9250     str      1    6770.6904      0.1%
+  DP_OP_162563J1_148_9250     str      1    7228.9106      0.1%
+  DP_OP_162564J1_149_9250     str      1    6787.4629      0.1%
+  DP_OP_162565J1_150_236      str      1     878.3211      0.0%
+  DP_OP_162566J1_151_5515     str      1    3774.8418      0.0%
+  DP_OP_162567J1_152_7045     str      1    2206.4761      0.0%
+  DP_OP_162568J1_153_7045     str      1    2164.2861      0.0%
+  DP_OP_162569J1_154_3428     str      1     285.4038      0.0%
+  DP_OP_162570J1_155_5736     str      1     150.7074      0.0%
+  DP_OP_162571J1_156_3433     str      1      76.7515      0.0%
+  DP_OP_162572J1_157_8917     str      1     323.0168      0.0%
+  DP_OP_162573J1_158_8917     str      1     327.3373      0.0%
+  DP_OP_162574J1_159_8917     str      1     379.4369      0.0%
+  DP_OP_162575J1_160_8917     str      1     335.7240      0.0%
+  DP_OP_162576J1_161_8917     str      1     387.5695      0.0%
+  DP_OP_162577J1_162_8917     str      1     374.6081      0.0%
+  DP_OP_162578J1_163_8917     str      1     418.8293      0.0%
+  DP_OP_162579J1_164_1628     str      1     235.8455      0.0%
+  DP_OP_162580J1_165_1628     str      1     246.7737      0.0%
+  DP_OP_162581J1_166_1628     str      1     224.6632      0.0%
+  DP_OP_162582J1_167_1628     str      1     308.7850      0.0%
+  DP_OP_162583J1_168_4481     str      1     298.3651      0.0%
+  DP_OP_162584J1_169_2184     str      1     103.9449      0.0%
+  DP_OP_162585J1_170_3965     str      1      47.0166      0.0%
+  DP_OP_162586J1_171_2426     str      1      67.6023      0.0%
+  DP_OP_162587J1_172_2426     str      1      79.2929      0.0%
+  DP_OP_162588J1_173_2426     str      1      90.9836      0.0%
+  DP_OP_162589J1_174_2426     str      1      87.1714      0.0%
+  DP_OP_162590J1_175_2426     str      1      77.2598      0.0%
+  DP_OP_162591J1_176_2426     str      1      81.0719      0.0%
+  DP_OP_162592J1_177_2426     str      1      79.0388      0.0%
+  DP_OP_162593J1_178_2426     str      1      81.8344      0.0%
+  DP_OP_162595J1_180_2426     str      1     105.2156      0.0%
+  DP_OP_162596J1_181_2426     str      1     105.2156      0.0%
+  DP_OP_162597J1_182_2426     str      1     105.2156      0.0%
+  DP_OP_162598J1_183_2426     str      1     105.2156      0.0%
+  DP_OP_162599J1_184_2426     str      1     105.2156      0.0%
+  DP_OP_162600J1_185_2426     str      1     105.9781      0.0%
+  DP_OP_162601J1_186_2426     str      1     111.8234      0.0%
+  DP_OP_162602J1_187_4986     str      1    2579.5671      0.0%
+  DP_OP_162603J1_188_4986     str      1    2579.5671      0.0%
+  DP_OP_162604J1_189_4986     str      1    2579.5671      0.0%
+  DP_OP_162605J1_190_4986     str      1    2579.5671      0.0%
+  DP_OP_162606J1_191_4986     str      1    2579.5671      0.0%
+  DP_OP_162607J1_192_4986     str      1    2579.5671      0.0%
+  DP_OP_162608J1_193_4986     str      1    2579.5671      0.0%
+  DP_OP_162609J1_194_4986     str      1    2579.5671      0.0%
+  DP_OP_162610J1_195_4986     str      1    2579.5671      0.0%
+  DP_OP_162611J1_196_4986     str      1    2579.5671      0.0%
+  DP_OP_162612J1_197_4986     str      1    2579.5671      0.0%
+  DP_OP_162613J1_198_4986     str      1    2579.5671      0.0%
+  DP_OP_162614J1_199_4986     str      1    2579.5671      0.0%
+  DP_OP_162615J1_200_4986     str      1    2579.5671      0.0%
+  DP_OP_162616J1_201_4986     str      1    2579.5671      0.0%
+  DP_OP_162617J1_202_4986     str      1    2579.5671      0.0%
+  DP_OP_162618J1_203_4986     str      1    2579.5671      0.0%
+  DP_OP_162619J1_204_4986     str      1    2579.5671      0.0%
+  DP_OP_162620J1_205_4986     str      1    2579.5671      0.0%
+  DP_OP_162621J1_206_4986     str      1    2579.5671      0.0%
+  DP_OP_162622J1_207_4986     str      1    2579.5671      0.0%
+  DP_OP_162623J1_208_4986     str      1    2579.5671      0.0%
+  DP_OP_162624J1_209_4986     str      1    2579.5671      0.0%
+  DP_OP_162625J1_210_4986     str      1    2579.5671      0.0%
+  DP_OP_162626J1_211_4986     str      1    2579.5671      0.0%
+  DP_OP_162627J1_212_4986     str      1    2579.5671      0.0%
+  DP_OP_162628J1_213_4986     str      1    2579.5671      0.0%
+  DP_OP_162629J1_214_4986     str      1    2579.5671      0.0%
+  DP_OP_162630J1_215_4986     str      1    2579.5671      0.0%
+  DP_OP_162631J1_216_4986     str      1    2579.5671      0.0%
+  DP_OP_162632J1_217_4986     str      1    2579.5671      0.0%
+  DP_OP_162633J1_218_4986     str      1    2579.5671      0.0%
+  DP_OP_162634J1_219_4986     str      1    2579.5671      0.0%
+  DP_OP_162635J1_220_4986     str      1    2579.5671      0.0%
+  DP_OP_162636J1_221_4986     str      1    2579.5671      0.0%
+  DP_OP_162637J1_222_4986     str      1    2579.5671      0.0%
+  DP_OP_162638J1_223_4986     str      1    2579.5671      0.0%
+  DP_OP_162639J1_224_4986     str      1    2579.5671      0.0%
+  DP_OP_162640J1_225_4986     str      1    2579.5671      0.0%
+  DP_OP_162641J1_226_4986     str      1    2579.5671      0.0%
+  DP_OP_162642J1_227_4986     str      1    2579.5671      0.0%
+  DP_OP_162643J1_228_4986     str      1    2579.5671      0.0%
+  DP_OP_162644J1_229_4986     str      1    2579.5671      0.0%
+  DP_OP_162645J1_230_4986     str      1    2579.5671      0.0%
+  DP_OP_162646J1_231_4986     str      1    2579.5671      0.0%
+  DP_OP_162647J1_232_4986     str      1    2579.5671      0.0%
+  DP_OP_162648J1_233_4986     str      1    2579.5671      0.0%
+  DP_OP_162649J1_234_4986     str      1    2579.5671      0.0%
+  DP_OP_162650J1_235_4986     str      1    2579.5671      0.0%
+  DP_OP_162651J1_236_4986     str      1    2579.5671      0.0%
+  DP_OP_162652J1_237_4986     str      1    2579.5671      0.0%
+  DP_OP_162653J1_238_4986     str      1    2579.5671      0.0%
+  DP_OP_162654J1_239_4986     str      1    2579.5671      0.0%
+  DP_OP_162655J1_240_4986     str      1    2581.8545      0.0%
+  DP_OP_162656J1_241_4986     str      1    2581.8542      0.0%
+  DP_OP_162657J1_242_4986     str      1    2581.8542      0.0%
+  DP_OP_162658J1_243_4986     str      1    2579.5671      0.0%
+  DP_OP_162659J1_244_4986     str      1    2581.8545      0.0%
+  DP_OP_162660J1_245_4986     str      1    2579.5671      0.0%
+  DP_OP_162661J1_246_4986     str      1    2581.8545      0.0%
+  DP_OP_162662J1_247_4986     str      1    2579.5671      0.0%
+  DP_OP_162663J1_248_4986     str      1    2581.8547      0.0%
+  DP_OP_162664J1_249_4986     str      1    2581.8545      0.0%
+  DP_OP_162665J1_250_4986     str      1    2581.8547      0.0%
+  DP_OP_162666J1_251_7361     str      1      93.2709      0.0%
+  DP_OP_162667J1_252_6844     str      1      88.1880      0.0%
+  DP_OP_162668J1_253_8101     str      1      84.6300      0.0%
+  DP_OP_162669J1_254_9244     str      1      24.9061      0.0%
+  DP_OP_162670J1_255_9429     str      1      29.4807      0.0%
+  DP_OP_162671J1_256_9429     str      1      29.4807      0.0%
+  DP_OP_162672J1_257_7009     str      1     225.6800      0.0%
+  DP_OP_69591J1_262_8673      str      1      26.9393      0.0%
+  DP_OP_69592J1_263_8673      str      1      17.2818      0.0%
+  DW01_add                apparch     77   16791.9541      0.2%
+  DW01_add                 pparch     76   67225.1889      0.8%
+  DW01_dec                apparch     10     380.4028      0.0%
+  DW01_dec                 pparch      2    1077.5699      0.0%
+  DW01_inc                apparch     25     771.0731      0.0%
+  DW01_sub                apparch      8     342.0270      0.0%
+  DW01_sub                 pparch     12    7569.9308      0.1%
+  DW_cmp                  apparch    999   20624.4486      0.2%
+  DW_cmp                   pparch     14    8734.4401      0.1%
+  DW_div_tc                  cla2      2    2136.5883      0.0%
+  DW_leftsh                  astr     49    8872.7843      0.1%
+  DW_mult_tc              apparch     98  322907.7083      3.8%
+  DW_mult_tc               pparch     11   83447.6860      1.0%
+  DW_mult_uns              pparch      2   52850.3965      0.6%
+  DW_rightsh                 astr     37   13685.1237      0.2%
+  ----------------------- -------  ----- ------------ ---------
+  DP_OP Subtotal:                    140  348302.1830      4.1%
+  Total:                            1562  955719.5054     11.3%
 
-Subtotal of datapath(DP_OP) cell area:  8712.0488  0.3%  (estimated)
-Total synthetic cell area:              86425.2729  2.6%  (estimated)
+Subtotal of datapath(DP_OP) cell area:  348302.1830  4.1%  (estimated)
+Total synthetic cell area:              955719.5054  11.3%  (estimated)
 
 1

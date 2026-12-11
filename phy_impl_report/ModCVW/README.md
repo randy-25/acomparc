@@ -1,121 +1,98 @@
-# CV-Wally RV64GC with Accelerator: Synthesis Results
+# CV-Wally RV64GC Modified SoC Synthesis Results
 
-Design: `wallypipelinedcorewrapper` (CV-Wally RV64GC with the xrequant / xtile modification)
-Library: SAED32 RVT, tt 1.05 V 25 C
-Target clock: 1.0 ns (1 GHz)
-Config: `syn_sram_rv64gc_noAtomic` (same as the baseline)
+- **Synthesis top** `wallypipelinedsocwrapper`
+- **Configuration** `syn_sram_rv64gc_soc`, derived from `rv64gc`
+- **Library and corner** SAED32 RVT, typical process, 1.05 V, 25 °C
+- **Clock constraint** 1.000 ns (1 GHz)
+- **Tools** Design Compiler X-2025.06 in topographical mode and RTL Architect U-2022.12-SP6
 
-Two runs are summarized:
-
-- **Design Compiler (DC)**: version X-2025.06, report folder `Mod_SynthReport`
-- **RTL Architect (RTLA)**: version U-2022.12-SP6, report folder `Mod_RTLArchitectReport`
-
-The two tools use different timing engines. RTLA uses estimated delays, ideal clocks and physical awareness. DC uses a plain synthesis timing model. Compare the numbers between tools loosely. For the comparison with the baseline, see `README_Baseline_vs_Modified.md`.
+The modified SoC includes XTILE’s 8 × 8 systolic array, operand and result buffers, DMA, and AHB arbiter. The CPU core includes register-based XREQUANT. Both designs use matching configuration headers. The CPU caches and their mapped SRAM macros are in the synthesis scope. The 8 MB behavioral main memory stays outside it (`UNCORE_RAM_SUPPORTED=0`, `EXT_MEM_SUPPORTED=1`, `USE_SRAM=1`).
 
 ## 1. PPA summary
 
-| | Design Compiler | RTL Architect |
-|---|---|---|
-| **Performance** | Worst path about 2.5 ns, about **390 MHz** | Worst path about 2.5 ns, about **390 MHz** |
-| **Power** | About **213 mW** (rough estimate) | Not reported |
-| **Area** | **3.37 M um^2** | **3.31 M um^2** |
+| Metric | Design Compiler | RTL Architect |
+| --- | ---: | ---: |
+| Total cell area | 8.493 mm² | 6.989 mm² |
+| Worst setup slack at 1 GHz | −3.056933 ns | −2.64 ns |
+| Estimated frequency from setup slack | 246.5 MHz | 274.7 MHz |
+| Total vectorless power | 1,610 mW | Unavailable |
 
-Verdict: the design **does not meet 1 GHz**. It reaches about 40% of the target speed. The frequency estimate is 1 / (1.0 ns target + worst negative slack). It is a rough guide, not a sign-off number.
+Both runs miss the 1 GHz setup target. The frequency estimates describe these mapped netlists under the reported constraints.
 
 ## 2. Timing
 
-| | Design Compiler | RTL Architect |
-|---|---|---|
-| Worst setup slack | -1.54 ns | -1.54 ns |
-| Total negative slack (TNS) | -11,170 | -3,472 |
-| Violating paths | 11,921 | 5,560 |
-| Worst path length | 2.52 ns | 2.57 ns (includes -0.20 ns clock latency) |
-| Logic levels on worst path | 64 | 61 |
-| Hold violations | 1 (-0.003 ns, negligible; hold fixing is off) | 5,541 (worst -0.19 ns, TNS -374) |
+| Metric | Design Compiler | RTL Architect |
+| --- | ---: | ---: |
+| Worst setup slack (ns) | −3.056933 | −2.64 |
+| Reported critical path length (ns) | 4.087948 | 4.03 |
+| Logic levels on worst path | 89 | 104 |
+| Total negative setup slack (ns) | −120,042.82 | −26,379.37 |
+| Violating setup paths | 79,994 | 18,590 |
+| Worst hold slack (ns) | 0.00 | −0.22 |
+| Hold violations reported | 0 | 18,959 |
 
-RTLA path groups:
+RTL Architect also reports setup WNS of −1.20 ns for input-to-register paths, −1.63 ns for register-to-output paths, and −0.24 ns for input-to-output paths.
 
-| Group | Slack | Violating paths |
-|---|---|---|
-| clk (reg2reg) | -1.54 ns | 5,560 |
-| in2reg | -0.62 ns | 3,788 |
-| reg2out | -0.57 ns | 63 |
-| in2out | -0.06 ns | 53 |
+The estimated setup-limited periods are **4.056933 ns** (DC) and **3.64 ns** (RTL Architect). They use the `clk` path group from `qor.rep` and assume a fixed mapped netlist.
 
-### Critical path
+```text
+Estimated period (ns) = 1.000 ns − setup WNS (ns)
+Estimated frequency (MHz) = 1000 / estimated period (ns)
+```
 
-- **RTLA:** starts at the execute-stage instruction register (net `XReqInsnE[15]`, the X-request instruction in the E stage) and ends at `IEUResultMReg[63]`. It has 61 logic levels. The path goes from the accelerator request decode through the execute stage to the result register.
-- **DC:** the path names are anonymous retimed registers (`clk_r_REG...`), so the block cannot be identified. It has 64 logic levels.
+### Worst setup paths
 
-### Violating endpoints by block (RTLA)
-
-| Block | Endpoints |
-|---|---|
-| ifu (icache, branch predictor, PC) | 8,119 |
-| lsu (dcache, address, load data) | 5,243 |
-| ieu | 1,118 |
-| xrequant_reg (u_xrequant_reg_execute) | 380 |
-| ebu | 14 |
-
-The new `xrequant_reg` block adds about 380 violating endpoints. The `ieu` has about twice as many as before.
+- DC reports a path from flattened register `R_1355` to SRAM macro `sram_byte[8].sramIP25`.
+- RTL Architect reports a path from LSU register `AddressMReg/q_reg[6]` to a D-cache SRAM macro.
 
 ## 3. Area
 
-| | Design Compiler | RTL Architect |
-|---|---|---|
-| Total cell area (um^2) | 3,367,432 | 3,306,665 |
-| SRAM macros (600 x `SRAM1RW64x8`) | 3,046,655 | 3,046,201 |
-| Combinational area | 271,336 | 209,812 |
-| Flip-flop area | 49,441 | 50,652 |
-| Std-cell logic (combinational + flops) | about 320,800 | about 260,500 |
-| Leaf cells | 110,209 | 80,509 |
-| Flip-flops | 7,367 | 7,279 |
-| Clock-gating cells | not reported | 217 |
-| Core utilization | 66% | 18% |
+| Metric | Design Compiler | RTL Architect |
+| --- | ---: | ---: |
+| Total cell area (mm²) | 8.493 | 6.989 |
+| Macro/black-box area (mm²) | 3.047 | 3.046 |
+| Standard-cell area (mm²) | 5.447 | 3.943 |
+| Combinational area (mm²) | 4.856 | 3.326 |
+| Noncombinational area (mm²) | 0.591 | 0.617 |
+| Buffer/inverter area (mm²) | 1.158 | 0.817 |
+| Reported cells | 1,756,311 | 1,196,030 |
+| Reported sequential cells | 86,019 | 91,165 |
+| Macros/black boxes | 600 | 600 |
 
-- The SRAM macro count (600) and area are the same as in the baseline. The SRAM mapping survived the update.
-- The SRAM macros are about 90-92% of the total area.
-- **Four new `DW_mult_tc` multipliers** appear in the area reports (about 50,500 um^2 in DC and 58,500 um^2 in RTLA, estimated before mapping). The baseline had none. They are most likely part of the accelerator (not verified).
-- The design has **488 ports**, against 281 in the baseline. See section 6.
+Both tools report 600 SRAM macros. The increase over the matched baseline is **4.649 mm² (+120.9%)** in DC and **3.349 mm² (+92.0%)** in RTL Architect. The reports give combined SoC totals. RTL Architect reports 966 ports here and 333 in the baseline. The cause is unresolved in the archived reports. Buffer and inverter area is included in combinational area.
 
-## 4. Power (DC only)
+## 4. Power
 
-| Item | Value |
-|---|---|
-| Total | about 213 mW |
-| Internal | 162 mW |
-| Switching | 9.7 mW |
-| Leakage | 41.2 mW |
+| Component | Power (mW) |
+| --- | ---: |
+| Switching | 21.1 |
+| Internal | 680 |
+| Leakage | 911 |
+| **Total** | **1,610** |
 
-- This is a low-effort estimate with no switching activity annotated, so treat the numbers as rough.
-- RTLA has no power report. Add `report_power` to the RTLA script later (see the next steps).
+DC used vectorless activity estimation and reported unannotated activity. The estimates reflect the 1 GHz constraint. The RTL Architect archive contains no power report.
 
-## 5. Design rule violations
+## 5. Design rules and runtime
 
-| | Design Compiler | RTL Architect |
-|---|---|---|
-| Max-capacitance | 274 nets | 8,385 nets |
-| Max-transition | 33 | 0 |
-| Max-fanout | 0 | not reported |
+| Metric | Design Compiler | RTL Architect |
+| --- | ---: | ---: |
+| Max-capacitance violations | 7,083 | 49,683 |
+| Max-transition violations | 1,443 | 0 |
+| Tool wall-clock time | 6 h 9 min 38 s | 7 h 24 min 41 s |
 
-RTLA max-cap and hold violations are normally fixed later in the flow (buffering, CTS, P&R). The clocks are still ideal here.
+## 6. Inference measurement
 
-## 6. Other notes
+The optimized XTILE + XREQUANT build retired **26,956,444** instructions and took **44,259,503** cycles in CV-Wally/Verilator for one input through all eight blocks. That is a **10.81×** speedup over scalar C at a common clock. Using the estimated clocks for each SoC gives projected speedups of **9.41×** (DC) and **10.27×** (RTL Architect), assuming the measured cycle counts carry over. These counters come from workload simulation.
 
-- `check_design` (DC) reports **138 unconnected ports**. 69 are the same as in the baseline (`MTIME_CLINT[63:0]` and the interrupt inputs). The other 69 are new: `XTileErrorTval[63:0]` and `XTileErrorCause[4:0]`. These are unused accelerator outputs.
-- The port count went from 281 to 488 (+207). That means the accelerator interface is exposed at the wrapper boundary. `xrequant_reg` and the `r_xtile_run_state_reg` register are inside the synthesized design (they appear in the paths). **Please confirm whether the `xtile` compute array is inside or outside the wrapper.** If it is outside, its area, power and timing are not in these numbers.
-- DC compile time: about 600 s (10 minutes). The baseline took about 1,010 s. The runs were on different machines (ws23 and ws24), so do not read much into this.
-- The report timestamps (Dec 9 10:30 and 11:11) are earlier than the baseline reports (18:44 and 20:26), and the host is different. Please confirm these reports came from the run you intended. The matching tool versions, clock, SRAM macro count and library suggest they are comparable.
+## 7. Report limitations
 
-## 7. Suggested next steps
+- Both tools rejected `set_false_path -from [get_ports reset]` because `reset` is a SoC wrapper output. The intended exception was unapplied. Review the path from the wrapper input `reset_ext` before a timing-closure rerun and apply the same constraints to both designs.
+- DC reported `PROC-3` diagnostics during optimization and continued through report generation.
+- The area, timing, and power figures describe synthesis and physical estimation. An operating frequency still requires timing closure under the intended constraints.
 
-1. Re-run base and modified at a relaxed clock of about 2.5-3.0 ns (for example `FREQ=400` or `FREQ=350`) to get meaningful numbers. At 1 GHz the tools give up on the worst paths.
-2. Look at the execute-stage path: `XReqInsnE` decode -> ALU / `IEUResultMReg`. Consider moving the accelerator request decode out of the critical path, for example by registering the decode result one stage earlier.
-3. Check where the four multipliers come from, and whether they can share hardware or be pipelined.
-4. Add `report_power` to the RTLA script and re-run both designs, so power can be compared.
-5. Ignore RTLA hold and max-cap numbers for now. They are normally fixed in later steps.
+## 8. Source reports
 
-## 8. Limits of this summary
+- `CVW_Modified_SoC_DesignCompiler_1GHz.tar.gz`
+- `CVW_Modified_SoC_RTLArchitect_1GHz.tar.gz`
 
-- The violator lists are very long (about 71k lines in RTLA, 18k in DC). I grouped the RTLA endpoints by block. I could not group the DC endpoints because they are retimed register names.
-- Timing, area and power come from different tools and estimation modes. Use the numbers for direction, not for sign-off.
+Timing is from `qor.rep` and `timing.rep`. Area is from `area.rep`, and DC power is from `power.rep`. The matched baseline-versus-modified results are in `README_baseline_mod_comparison.md`.
