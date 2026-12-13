@@ -1,7 +1,6 @@
 {
   "static": {
     "scalar": {
-      "custom_totals": {},
       "functions": {
         "_start": {
           "instructions": 57,
@@ -2623,22 +2622,22 @@
           }
         },
         "main": {
-          "instructions": 473,
-          "bytes": 1536,
+          "instructions": 489,
+          "bytes": 1590,
           "custom": {},
           "mnemonics": {
-            "addi": 87,
-            "sd": 29,
-            "csrr": 21,
+            "addi": 90,
+            "sd": 31,
+            "csrr": 23,
             "nop": 8,
-            "sub": 11,
+            "sub": 12,
             "mv": 27,
-            "auipc": 56,
-            "jal": 24,
+            "auipc": 59,
+            "jal": 26,
             "bnez": 4,
             "beqz": 3,
-            "li": 33,
-            "ld": 69,
+            "li": 34,
+            "ld": 71,
             "ret": 2,
             "lui": 11,
             "j": 17,
@@ -2653,21 +2652,10 @@
             "bne": 2
           }
         }
-      }
+      },
+      "custom_totals": {}
     },
     "custom": {
-      "custom_totals": {
-        "xtile_cfg": 1,
-        "xtile_set_ab": 1,
-        "xtile_set_c": 1,
-        "xtile_set_zp": 1,
-        "xtile_run": 1,
-        "xrequant_cfg": 5,
-        "xrequant_set_io": 5,
-        "xrequant_set_mul": 5,
-        "xrequant_set_zp": 5,
-        "xrequant_run": 5
-      },
       "functions": {
         "_start": {
           "instructions": 57,
@@ -2922,29 +2910,75 @@
             "beq": 1
           }
         },
-        "attention_scores_i8": {
-          "instructions": 112,
-          "bytes": 288,
+        "attention_scores_xtile": {
+          "instructions": 79,
+          "bytes": 252,
           "custom": {},
           "mnemonics": {
-            "beqz": 3,
-            "addi": 11,
-            "sd": 14,
-            "mv": 24,
-            "mul": 2,
-            "add": 14,
+            "beqz": 1,
+            "addi": 9,
+            "sd": 15,
+            "andi": 1,
+            "mv": 12,
+            "slli": 1,
+            "li": 6,
+            "lui": 1,
+            "add": 9,
+            "lbu": 2,
+            "sb": 2,
+            "bne": 3,
+            "ld": 14,
+            "jal": 1,
+            "ret": 2
+          }
+        },
+        "attention_context_xtile": {
+          "instructions": 89,
+          "bytes": 238,
+          "custom": {},
+          "mnemonics": {
+            "beqz": 1,
+            "addi": 21,
+            "sd": 15,
+            "andi": 1,
+            "mv": 10,
             "slli": 3,
+            "li": 7,
+            "lui": 1,
+            "add": 4,
+            "lbu": 1,
+            "sb": 1,
+            "bne": 5,
+            "ld": 15,
+            "jal": 1,
+            "sw": 1,
+            "ret": 2
+          }
+        },
+        "attention_scores_i8": {
+          "instructions": 127,
+          "bytes": 326,
+          "custom": {},
+          "mnemonics": {
+            "addi": 14,
+            "sd": 14,
+            "mv": 32,
+            "bnez": 1,
+            "beqz": 4,
+            "mul": 2,
+            "slli": 3,
+            "add": 14,
             "li": 5,
             "lb": 2,
             "subw": 2,
             "mulw": 1,
             "addw": 1,
             "bne": 6,
-            "ld": 15,
             "sw": 3,
-            "ret": 2,
+            "ld": 17,
+            "ret": 1,
             "beq": 2,
-            "j": 2
+            "j": 3
           }
         },
         "attention_causal_shift_i32": {
@@ -3030,17 +3064,20 @@
           }
         },
         "attention_context_i8": {
-          "instructions": 80,
-          "bytes": 204,
+          "instructions": 96,
+          "bytes": 238,
           "custom": {},
           "mnemonics": {
-            "beqz": 3,
-            "addi": 10,
+            "addi": 13,
             "sd": 9,
-            "mv": 10,
+            "mv": 13,
+            "bnez": 2,
+            "addiw": 1,
+            "li": 6,
+            "bgeu": 1,
+            "beqz": 3,
             "mul": 2,
             "slli": 3,
-            "li": 5,
             "add": 13,
             "lb": 1,
             "lw": 1,
@@ -3049,10 +3086,10 @@
             "addw": 1,
             "bne": 6,
             "sw": 1,
-            "ld": 9,
-            "ret": 2,
-            "beq": 1,
-            "j": 1
+            "ld": 14,
+            "ret": 1,
+            "j": 2,
+            "beq": 1
           }
         },
         "residual_add_i8_i32": {
@@ -3189,6 +3226,25 @@
             "ret": 1
           }
         },
+        "xtile_matmul_bt_i8": {
+          "instructions": 14,
+          "bytes": 42,
+          "custom": {
+            "xtile_cfg": 1,
+            "xtile_set_ab": 1,
+            "xtile_set_c": 1,
+            "xtile_set_zp": 1,
+            "xtile_run": 1
+          },
+          "mnemonics": {
+            "slli": 3,
+            "or": 3,
+            "lw": 1,
+            "ori": 1,
+            ".insn": 5,
+            "ret": 1
+          }
+        },
         "projection_accumulate_i8": {
           "instructions": 40,
           "bytes": 132,
@@ -3219,122 +3275,144 @@
           }
         },
         "requantize_shift_i64_to_i32": {
-          "instructions": 20,
-          "bytes": 62,
+          "instructions": 24,
+          "bytes": 68,
           "custom": {
-            "xrequant_cfg": 1,
-            "xrequant_set_io": 1,
-            "xrequant_set_mul": 1,
-            "xrequant_set_zp": 1,
-            "xrequant_run": 1
+            "xreqr_cfg": 1,
+            "xreqr_set_zp": 1,
+            "xreqr_scalar": 1
           },
           "mnemonics": {
-            "beqz": 1,
+            "bnez": 1,
+            "ret": 2,
             "li": 4,
             "srli": 2,
             "bltu": 2,
             "addiw": 1,
             "slli": 2,
-            "or": 1,
-            ".insn": 5,
-            "ret": 1,
+            ".insn": 3,
+            "add": 1,
+            "ld": 1,
+            "sw": 1,
+            "addi": 2,
+            "bne": 1,
             "ebreak": 1
           }
         },
         "requantize_i64_to_i8": {
-          "instructions": 20,
-          "bytes": 66,
+          "instructions": 24,
+          "bytes": 74,
           "custom": {
-            "xrequant_cfg": 1,
-            "xrequant_set_io": 1,
-            "xrequant_set_mul": 1,
-            "xrequant_set_zp": 1,
-            "xrequant_run": 1
+            "xreqr_cfg": 1,
+            "xreqr_set_zp": 1,
+            "xreqr_scalar": 1
           },
           "mnemonics": {
-            "beqz": 1,
+            "bnez": 1,
+            "ret": 2,
             "li": 3,
             "srli": 2,
             "bltu": 2,
             "addiw": 1,
             "slli": 2,
-            "or": 1,
             "ori": 1,
-            ".insn": 5,
-            "ret": 1,
+            ".insn": 3,
+            "add": 1,
+            "ld": 1,
+            "sb": 1,
+            "addi": 2,
+            "bne": 1,
             "ebreak": 1
           }
         },
         "requantize_i32_to_i8": {
-          "instructions": 20,
-          "bytes": 66,
+          "instructions": 45,
+          "bytes": 146,
           "custom": {
-            "xrequant_cfg": 1,
-            "xrequant_set_io": 1,
-            "xrequant_set_mul": 1,
-            "xrequant_set_zp": 1,
-            "xrequant_run": 1
+            "xreqr_cfg": 1,
+            "xreqr_set_zp": 1,
+            "xreqr_p2": 1,
+            "xreqr_scalar": 1
           },
           "mnemonics": {
-            "beqz": 1,
-            "li": 3,
-            "srli": 2,
+            "bnez": 1,
+            "ret": 2,
+            "li": 4,
+            "srli": 4,
             "bltu": 2,
             "addiw": 1,
-            "slli": 2,
-            "or": 1,
+            "slli": 4,
             "ori": 1,
-            ".insn": 5,
-            "ret": 1,
+            ".insn": 4,
+            "beq": 1,
+            "addi": 5,
+            "add": 3,
+            "mv": 2,
+            "lwu": 3,
+            "or": 1,
+            "sb": 3,
+            "bne": 1,
+            "andi": 1,
+            "bgeu": 1,
             "ebreak": 1
           }
         },
         "requantize_i8_to_i32": {
-          "instructions": 20,
-          "bytes": 66,
+          "instructions": 24,
+          "bytes": 74,
           "custom": {
-            "xrequant_cfg": 1,
-            "xrequant_set_io": 1,
-            "xrequant_set_mul": 1,
-            "xrequant_set_zp": 1,
-            "xrequant_run": 1
+            "xreqr_cfg": 1,
+            "xreqr_set_zp": 1,
+            "xreqr_scalar": 1
           },
           "mnemonics": {
-            "beqz": 1,
+            "bnez": 1,
+            "ret": 2,
             "li": 3,
             "srli": 2,
             "bltu": 2,
             "addiw": 1,
             "slli": 2,
-            "or": 1,
             "ori": 1,
-            ".insn": 5,
-            "ret": 1,
+            ".insn": 3,
+            "add": 1,
+            "lbu": 1,
+            "sw": 1,
+            "addi": 2,
+            "bne": 1,
             "ebreak": 1
           }
         },
         "requantize_two_round_i32_to_i8": {
-          "instructions": 19,
-          "bytes": 60,
+          "instructions": 44,
+          "bytes": 146,
           "custom": {
-            "xrequant_cfg": 1,
-            "xrequant_set_io": 1,
-            "xrequant_set_mul": 1,
-            "xrequant_set_zp": 1,
-            "xrequant_run": 1
+            "xreqr_cfg": 1,
+            "xreqr_set_zp": 1,
+            "xreqr_p2": 1,
+            "xreqr_scalar": 1
           },
           "mnemonics": {
-            "beqz": 1,
+            "beqz": 2,
+            "blez": 1,
             "li": 2,
-            "slli": 3,
-            "bgeu": 1,
+            "bltu": 2,
+            "slli": 4,
             "sltu": 1,
-            "bltu": 1,
-            "srli": 1,
-            "or": 1,
+            "xor": 1,
+            "srli": 2,
             "ori": 1,
-            ".insn": 5,
-            "ret": 1,
+            ".insn": 4,
+            "beq": 1,
+            "addi": 5,
+            "andi": 2,
+            "add": 3,
+            "mv": 2,
+            "lwu": 3,
+            "or": 1,
+            "sb": 3,
+            "bne": 1,
+            "ret": 2,
             "ebreak": 1
           }
         },
@@ -5283,22 +5361,22 @@
           }
         },
         "main": {
-          "instructions": 473,
-          "bytes": 1536,
+          "instructions": 489,
+          "bytes": 1590,
           "custom": {},
           "mnemonics": {
-            "addi": 87,
-            "sd": 29,
-            "csrr": 21,
+            "addi": 90,
+            "sd": 31,
+            "csrr": 23,
             "nop": 8,
-            "sub": 11,
+            "sub": 12,
             "mv": 27,
-            "auipc": 56,
-            "jal": 24,
+            "auipc": 59,
+            "jal": 26,
             "bnez": 4,
             "beqz": 3,
-            "li": 33,
-            "ld": 69,
+            "li": 34,
+            "ld": 71,
             "ret": 2,
             "lui": 11,
             "j": 17,
@@ -5313,675 +5391,687 @@
             "bne": 2
           }
         }
+      },
+      "custom_totals": {
+        "xtile_cfg": 2,
+        "xtile_set_ab": 2,
+        "xtile_set_c": 2,
+        "xtile_set_zp": 2,
+        "xtile_run": 2,
+        "xreqr_cfg": 5,
+        "xreqr_set_zp": 5,
+        "xreqr_scalar": 5,
+        "xreqr_p2": 2
       }
     }
   },
+  "custom_backend": "xtile-xreqr",
   "dynamic": [
     {
       "case": 0,
       "block": -1,
       "region": "chain",
       "scalar_raw_minstret": 461087565,
-      "custom_raw_minstret": 36302539,
-      "reduction_percent": 92.12675817878541,
-      "scalar_custom_instruction_ratio": 12.701248389265555
+      "custom_raw_minstret": 26644987,
+      "reduction_percent": 94.22127400030838,
+      "scalar_custom_instruction_ratio": 17.304852316122354
     },
     {
       "case": 0,
       "block": -1,
       "region": "sum_block_raw",
       "scalar_raw_minstret": 461087497,
-      "custom_raw_minstret": 36302471,
-      "reduction_percent": 92.12677176540313,
-      "scalar_custom_instruction_ratio": 12.7012703074675
+      "custom_raw_minstret": 26644919,
+      "reduction_percent": 94.22128789581991,
+      "scalar_custom_instruction_ratio": 17.304893927431344
     },
     {
       "case": 0,
       "block": 0,
       "region": "attention",
       "scalar_raw_minstret": 2930769,
-      "custom_raw_minstret": 2877527,
-      "reduction_percent": 1.8166563110228067,
-      "scalar_custom_instruction_ratio": 1.0185026934586539
+      "custom_raw_minstret": 593034,
+      "reduction_percent": 79.76524250120019,
+      "scalar_custom_instruction_ratio": 4.941991521565374
     },
     {
       "case": 0,
       "block": 0,
       "region": "forward",
       "scalar_raw_minstret": 57636989,
-      "custom_raw_minstret": 4538860,
-      "reduction_percent": 92.12509175314484,
-      "scalar_custom_instruction_ratio": 12.698560651793622
+      "custom_raw_minstret": 3331666,
+      "reduction_percent": 94.21956965864403,
+      "scalar_custom_instruction_ratio": 17.29975003496749
     },
     {
       "case": 0,
       "block": 0,
       "region": "ln1",
       "scalar_raw_minstret": 264651,
-      "custom_raw_minstret": 154081,
-      "reduction_percent": 41.779551182500725,
-      "scalar_custom_instruction_ratio": 1.7176095689929323
+      "custom_raw_minstret": 235990,
+      "reduction_percent": 10.829734253790841,
+      "scalar_custom_instruction_ratio": 1.1214500614432814
     },
     {
       "case": 0,
       "block": 0,
       "region": "ln2",
       "scalar_raw_minstret": 264589,
-      "custom_raw_minstret": 154019,
-      "reduction_percent": 41.789341204660815,
-      "scalar_custom_instruction_ratio": 1.7178984411014226
+      "custom_raw_minstret": 235928,
+      "reduction_percent": 10.832271938742728,
+      "scalar_custom_instruction_ratio": 1.1214819775524736
     },
     {
       "case": 0,
       "block": 0,
       "region": "mlp_gelu",
       "scalar_raw_minstret": 19923909,
-      "custom_raw_minstret": 1213123,
-      "reduction_percent": 93.91121993179149,
-      "scalar_custom_instruction_ratio": 16.42365118788449
+      "custom_raw_minstret": 1942248,
+      "reduction_percent": 90.25167199870266,
+      "scalar_custom_instruction_ratio": 10.25816939958234
     },
     {
       "case": 0,
       "block": 0,
       "region": "mlp_out_boundary",
       "scalar_raw_minstret": 17019523,
-      "custom_raw_minstret": 65878,
-      "reduction_percent": 99.61292687227485,
-      "scalar_custom_instruction_ratio": 258.3491150308145
+      "custom_raw_minstret": 135521,
+      "reduction_percent": 99.20373209049396,
+      "scalar_custom_instruction_ratio": 125.58587230023392
     },
     {
       "case": 0,
       "block": 0,
       "region": "out_residual",
       "scalar_raw_minstret": 4391538,
-      "custom_raw_minstret": 74045,
-      "reduction_percent": 98.31391644567347,
-      "scalar_custom_instruction_ratio": 59.30904179890607
+      "custom_raw_minstret": 121153,
+      "reduction_percent": 97.24121708613247,
+      "scalar_custom_instruction_ratio": 36.24786839781103
     },
     {
       "case": 0,
       "block": 0,
       "region": "qkv",
       "scalar_raw_minstret": 12842027,
-      "custom_raw_minstret": 204,
-      "reduction_percent": 99.99841146572889,
-      "scalar_custom_instruction_ratio": 62951.11274509804
+      "custom_raw_minstret": 67809,
+      "reduction_percent": 99.47197588044317,
+      "scalar_custom_instruction_ratio": 189.3852880886018
     },
     {
       "case": 0,
       "block": 0,
       "region": "sum_stage_raw",
       "scalar_raw_minstret": 57637006,
-      "custom_raw_minstret": 4538877,
-      "reduction_percent": 92.12506458090485,
-      "scalar_custom_instruction_ratio": 12.698516835772372
+      "custom_raw_minstret": 3331683,
+      "reduction_percent": 94.21954186863904,
+      "scalar_custom_instruction_ratio": 17.299666865064893
     },
     {
       "case": 0,
       "block": 1,
       "region": "attention",
       "scalar_raw_minstret": 2925492,
-      "custom_raw_minstret": 2872250,
-      "reduction_percent": 1.8199331941430705,
-      "scalar_custom_instruction_ratio": 1.0185366872660806
+      "custom_raw_minstret": 587757,
+      "reduction_percent": 79.90912297828878,
+      "scalar_custom_instruction_ratio": 4.977383510532414
     },
     {
       "case": 0,
       "block": 1,
       "region": "forward",
       "scalar_raw_minstret": 57631670,
-      "custom_raw_minstret": 4533543,
-      "reduction_percent": 92.13359078437254,
-      "scalar_custom_instruction_ratio": 12.712280439382619
+      "custom_raw_minstret": 3326349,
+      "reduction_percent": 94.22826199553127,
+      "scalar_custom_instruction_ratio": 17.325803756611226
     },
     {
       "case": 0,
       "block": 1,
       "region": "ln1",
       "scalar_raw_minstret": 264562,
-      "custom_raw_minstret": 153993,
-      "reduction_percent": 41.7932280524036,
-      "scalar_custom_instruction_ratio": 1.718013156442176
+      "custom_raw_minstret": 235902,
+      "reduction_percent": 10.83299944814448,
+      "scalar_custom_instruction_ratio": 1.1214911276716604
     },
     {
       "case": 0,
       "block": 1,
       "region": "ln2",
       "scalar_raw_minstret": 264636,
-      "custom_raw_minstret": 154066,
-      "reduction_percent": 41.781919315588205,
-      "scalar_custom_instruction_ratio": 1.7176794360858334
+      "custom_raw_minstret": 235975,
+      "reduction_percent": 10.830348100787496,
+      "scalar_custom_instruction_ratio": 1.1214577815446551
     },
     {
       "case": 0,
       "block": 1,
       "region": "mlp_gelu",
       "scalar_raw_minstret": 19923911,
-      "custom_raw_minstret": 1213123,
-      "reduction_percent": 93.9112205429948,
-      "scalar_custom_instruction_ratio": 16.423652836521935
+      "custom_raw_minstret": 1942248,
+      "reduction_percent": 90.25167297725834,
+      "scalar_custom_instruction_ratio": 10.258170429316957
     },
     {
       "case": 0,
       "block": 1,
       "region": "mlp_out_boundary",
       "scalar_raw_minstret": 17019525,
-      "custom_raw_minstret": 65878,
-      "reduction_percent": 99.61292691776063,
-      "scalar_custom_instruction_ratio": 258.34914538996327
+      "custom_raw_minstret": 135521,
+      "reduction_percent": 99.20373218406506,
+      "scalar_custom_instruction_ratio": 125.58588705809431
     },
     {
       "case": 0,
       "block": 1,
       "region": "out_residual",
       "scalar_raw_minstret": 4391535,
-      "custom_raw_minstret": 74045,
-      "reduction_percent": 98.3139152938551,
-      "scalar_custom_instruction_ratio": 59.30900128300358
+      "custom_raw_minstret": 121153,
+      "reduction_percent": 97.24121520151837,
+      "scalar_custom_instruction_ratio": 36.24784363573333
     },
     {
       "case": 0,
       "block": 1,
       "region": "qkv",
       "scalar_raw_minstret": 12842026,
-      "custom_raw_minstret": 205,
-      "reduction_percent": 99.99840367867189,
-      "scalar_custom_instruction_ratio": 62644.02926829268
+      "custom_raw_minstret": 67810,
+      "reduction_percent": 99.47196805239298,
+      "scalar_custom_instruction_ratio": 189.38248046010912
     },
     {
       "case": 0,
       "block": 1,
       "region": "sum_stage_raw",
       "scalar_raw_minstret": 57631687,
-      "custom_raw_minstret": 4533560,
-      "reduction_percent": 92.13356360711774,
-      "scalar_custom_instruction_ratio": 12.712236520526915
+      "custom_raw_minstret": 3326366,
+      "reduction_percent": 94.22823420039742,
+      "scalar_custom_instruction_ratio": 17.32572032061415
     },
     {
       "case": 0,
       "block": 2,
       "region": "attention",
       "scalar_raw_minstret": 2929030,
-      "custom_raw_minstret": 2875788,
-      "reduction_percent": 1.8177348815136751,
-      "scalar_custom_instruction_ratio": 1.0185138821081388
+      "custom_raw_minstret": 591295,
+      "reduction_percent": 79.81260007579301,
+      "scalar_custom_instruction_ratio": 4.953584927997023
     },
     {
       "case": 0,
       "block": 2,
       "region": "forward",
       "scalar_raw_minstret": 57635376,
-      "custom_raw_minstret": 4537245,
-      "reduction_percent": 92.12767346221528,
-      "scalar_custom_instruction_ratio": 12.702725111824465
+      "custom_raw_minstret": 3330051,
+      "reduction_percent": 94.22220998436794,
+      "scalar_custom_instruction_ratio": 17.307655648517095
     },
     {
       "case": 0,
       "block": 2,
       "region": "ln1",
       "scalar_raw_minstret": 264675,
-      "custom_raw_minstret": 154105,
-      "reduction_percent": 41.775762727873804,
-      "scalar_custom_instruction_ratio": 1.7174978099347846
+      "custom_raw_minstret": 236014,
+      "reduction_percent": 10.828752243317275,
+      "scalar_custom_instruction_ratio": 1.1214377113222096
     },
     {
       "case": 0,
       "block": 2,
       "region": "ln2",
       "scalar_raw_minstret": 264688,
-      "custom_raw_minstret": 154118,
-      "reduction_percent": 41.77371093513873,
-      "scalar_custom_instruction_ratio": 1.7174372883115534
+      "custom_raw_minstret": 236027,
+      "reduction_percent": 10.828220395333373,
+      "scalar_custom_instruction_ratio": 1.1214310227219768
     },
     {
       "case": 0,
       "block": 2,
       "region": "mlp_gelu",
       "scalar_raw_minstret": 19923910,
-      "custom_raw_minstret": 1213123,
-      "reduction_percent": 93.91122023739317,
-      "scalar_custom_instruction_ratio": 16.423652012203213
+      "custom_raw_minstret": 1942248,
+      "reduction_percent": 90.25167248798053,
+      "scalar_custom_instruction_ratio": 10.258169914449647
     },
     {
       "case": 0,
       "block": 2,
       "region": "mlp_out_boundary",
       "scalar_raw_minstret": 17019525,
-      "custom_raw_minstret": 65878,
-      "reduction_percent": 99.61292691776063,
-      "scalar_custom_instruction_ratio": 258.34914538996327
+      "custom_raw_minstret": 135521,
+      "reduction_percent": 99.20373218406506,
+      "scalar_custom_instruction_ratio": 125.58588705809431
     },
     {
       "case": 0,
       "block": 2,
       "region": "out_residual",
       "scalar_raw_minstret": 4391538,
-      "custom_raw_minstret": 74045,
-      "reduction_percent": 98.31391644567347,
-      "scalar_custom_instruction_ratio": 59.30904179890607
+      "custom_raw_minstret": 121153,
+      "reduction_percent": 97.24121708613247,
+      "scalar_custom_instruction_ratio": 36.24786839781103
     },
     {
       "case": 0,
       "block": 2,
       "region": "qkv",
       "scalar_raw_minstret": 12842027,
-      "custom_raw_minstret": 205,
-      "reduction_percent": 99.9984036787962,
-      "scalar_custom_instruction_ratio": 62644.034146341466
+      "custom_raw_minstret": 67810,
+      "reduction_percent": 99.47196809351047,
+      "scalar_custom_instruction_ratio": 189.38249520719657
     },
     {
       "case": 0,
       "block": 2,
       "region": "sum_stage_raw",
       "scalar_raw_minstret": 57635393,
-      "custom_raw_minstret": 4537262,
-      "reduction_percent": 92.12764628845335,
-      "scalar_custom_instruction_ratio": 12.702681264604072
+      "custom_raw_minstret": 3330068,
+      "reduction_percent": 94.22218219280643,
+      "scalar_custom_instruction_ratio": 17.307572397921003
     },
     {
       "case": 0,
       "block": 3,
       "region": "attention",
       "scalar_raw_minstret": 2930191,
-      "custom_raw_minstret": 2876949,
-      "reduction_percent": 1.8170146587713907,
-      "scalar_custom_instruction_ratio": 1.0185064107844803
+      "custom_raw_minstret": 592456,
+      "reduction_percent": 79.78097673496369,
+      "scalar_custom_instruction_ratio": 4.945837328004105
     },
     {
       "case": 0,
       "block": 3,
       "region": "forward",
       "scalar_raw_minstret": 57636492,
-      "custom_raw_minstret": 4538361,
-      "reduction_percent": 92.12588961868117,
-      "scalar_custom_instruction_ratio": 12.69984736780525
+      "custom_raw_minstret": 3331167,
+      "reduction_percent": 94.22038558488258,
+      "scalar_custom_instruction_ratio": 17.30219229477237
     },
     {
       "case": 0,
       "block": 3,
       "region": "ln1",
       "scalar_raw_minstret": 264633,
-      "custom_raw_minstret": 154063,
-      "reduction_percent": 41.78239297442118,
-      "scalar_custom_instruction_ratio": 1.7176934111370024
+      "custom_raw_minstret": 235972,
+      "reduction_percent": 10.830470878537446,
+      "scalar_custom_instruction_ratio": 1.1214593256827081
     },
     {
       "case": 0,
       "block": 3,
       "region": "ln2",
       "scalar_raw_minstret": 264684,
-      "custom_raw_minstret": 154114,
-      "reduction_percent": 41.77434223451361,
-      "scalar_custom_instruction_ratio": 1.717455909261975
+      "custom_raw_minstret": 236023,
+      "reduction_percent": 10.828384035302474,
+      "scalar_custom_instruction_ratio": 1.121433080674341
     },
     {
       "case": 0,
       "block": 3,
       "region": "mlp_gelu",
       "scalar_raw_minstret": 19923912,
-      "custom_raw_minstret": 1213123,
-      "reduction_percent": 93.9112208485964,
-      "scalar_custom_instruction_ratio": 16.423653660840657
+      "custom_raw_minstret": 1942248,
+      "reduction_percent": 90.25167346653609,
+      "scalar_custom_instruction_ratio": 10.258170944184265
     },
     {
       "case": 0,
       "block": 3,
       "region": "mlp_out_boundary",
       "scalar_raw_minstret": 17019524,
-      "custom_raw_minstret": 65878,
-      "reduction_percent": 99.61292689501775,
-      "scalar_custom_instruction_ratio": 258.3491302103889
+      "custom_raw_minstret": 135521,
+      "reduction_percent": 99.20373213727952,
+      "scalar_custom_instruction_ratio": 125.58587967916411
     },
     {
       "case": 0,
       "block": 3,
       "region": "out_residual",
       "scalar_raw_minstret": 4391539,
-      "custom_raw_minstret": 74046,
-      "reduction_percent": 98.31389405855214,
-      "scalar_custom_instruction_ratio": 59.30825432839046
+      "custom_raw_minstret": 121154,
+      "reduction_percent": 97.24119494327616,
+      "scalar_custom_instruction_ratio": 36.2475774633937
     },
     {
       "case": 0,
       "block": 3,
       "region": "qkv",
       "scalar_raw_minstret": 12842026,
-      "custom_raw_minstret": 205,
-      "reduction_percent": 99.99840367867189,
-      "scalar_custom_instruction_ratio": 62644.02926829268
+      "custom_raw_minstret": 67810,
+      "reduction_percent": 99.47196805239298,
+      "scalar_custom_instruction_ratio": 189.38248046010912
     },
     {
       "case": 0,
       "block": 3,
       "region": "sum_stage_raw",
       "scalar_raw_minstret": 57636509,
-      "custom_raw_minstret": 4538378,
-      "reduction_percent": 92.12586244597153,
-      "scalar_custom_instruction_ratio": 12.699803542146556
+      "custom_raw_minstret": 3331184,
+      "reduction_percent": 94.2203577943973,
+      "scalar_custom_instruction_ratio": 17.302109099947646
     },
     {
       "case": 0,
       "block": 4,
       "region": "attention",
       "scalar_raw_minstret": 2930176,
-      "custom_raw_minstret": 2876935,
-      "reduction_percent": 1.8169898326926437,
-      "scalar_custom_instruction_ratio": 1.0185061532498996
+      "custom_raw_minstret": 592442,
+      "reduction_percent": 79.78135101782281,
+      "scalar_custom_instruction_ratio": 4.945928884177691
     },
     {
       "case": 0,
       "block": 4,
       "region": "forward",
       "scalar_raw_minstret": 57636541,
-      "custom_raw_minstret": 4538412,
-      "reduction_percent": 92.12580782736424,
-      "scalar_custom_instruction_ratio": 12.699715451131365
+      "custom_raw_minstret": 3331218,
+      "reduction_percent": 94.2203020129192,
+      "scalar_custom_instruction_ratio": 17.30194211246457
     },
     {
       "case": 0,
       "block": 4,
       "region": "ln1",
       "scalar_raw_minstret": 264712,
-      "custom_raw_minstret": 154142,
-      "reduction_percent": 41.76992353954486,
-      "scalar_custom_instruction_ratio": 1.7173255829040754
+      "custom_raw_minstret": 236051,
+      "reduction_percent": 10.827238659373206,
+      "scalar_custom_instruction_ratio": 1.1214186764724572
     },
     {
       "case": 0,
       "block": 4,
       "region": "ln2",
       "scalar_raw_minstret": 264669,
-      "custom_raw_minstret": 154100,
-      "reduction_percent": 41.776331946695684,
-      "scalar_custom_instruction_ratio": 1.717514600908501
+      "custom_raw_minstret": 236009,
+      "reduction_percent": 10.828619898817013,
+      "scalar_custom_instruction_ratio": 1.1214360469304137
     },
     {
       "case": 0,
       "block": 4,
       "region": "mlp_gelu",
       "scalar_raw_minstret": 19923910,
-      "custom_raw_minstret": 1213123,
-      "reduction_percent": 93.91122023739317,
-      "scalar_custom_instruction_ratio": 16.423652012203213
+      "custom_raw_minstret": 1942248,
+      "reduction_percent": 90.25167248798053,
+      "scalar_custom_instruction_ratio": 10.258169914449647
     },
     {
       "case": 0,
       "block": 4,
       "region": "mlp_out_boundary",
       "scalar_raw_minstret": 17019525,
-      "custom_raw_minstret": 65878,
-      "reduction_percent": 99.61292691776063,
-      "scalar_custom_instruction_ratio": 258.34914538996327
+      "custom_raw_minstret": 135521,
+      "reduction_percent": 99.20373218406506,
+      "scalar_custom_instruction_ratio": 125.58588705809431
     },
     {
       "case": 0,
       "block": 4,
       "region": "out_residual",
       "scalar_raw_minstret": 4391539,
-      "custom_raw_minstret": 74047,
-      "reduction_percent": 98.3138712874917,
-      "scalar_custom_instruction_ratio": 59.30745337420827
+      "custom_raw_minstret": 121155,
+      "reduction_percent": 97.24117217221571,
+      "scalar_custom_instruction_ratio": 36.2472782798894
     },
     {
       "case": 0,
       "block": 4,
       "region": "qkv",
       "scalar_raw_minstret": 12842027,
-      "custom_raw_minstret": 204,
-      "reduction_percent": 99.99841146572889,
-      "scalar_custom_instruction_ratio": 62951.11274509804
+      "custom_raw_minstret": 67809,
+      "reduction_percent": 99.47197588044317,
+      "scalar_custom_instruction_ratio": 189.3852880886018
     },
     {
       "case": 0,
       "block": 4,
       "region": "sum_stage_raw",
       "scalar_raw_minstret": 57636558,
-      "custom_raw_minstret": 4538429,
-      "reduction_percent": 92.12578065470183,
-      "scalar_custom_instruction_ratio": 12.699671626459288
+      "custom_raw_minstret": 3331235,
+      "reduction_percent": 94.2202742224822,
+      "scalar_custom_instruction_ratio": 17.30185892019026
     },
     {
       "case": 0,
       "block": 5,
       "region": "attention",
       "scalar_raw_minstret": 2930336,
-      "custom_raw_minstret": 2877094,
-      "reduction_percent": 1.8169247485612572,
-      "scalar_custom_instruction_ratio": 1.0185054780969964
+      "custom_raw_minstret": 592601,
+      "reduction_percent": 79.77702898234196,
+      "scalar_custom_instruction_ratio": 4.944871844630704
     },
     {
       "case": 0,
       "block": 5,
       "region": "forward",
       "scalar_raw_minstret": 57636715,
-      "custom_raw_minstret": 4538590,
-      "reduction_percent": 92.1255227679093,
-      "scalar_custom_instruction_ratio": 12.699255715982277
+      "custom_raw_minstret": 3331396,
+      "reduction_percent": 94.22001063037683,
+      "scalar_custom_instruction_ratio": 17.301069881815312
     },
     {
       "case": 0,
       "block": 5,
       "region": "ln1",
       "scalar_raw_minstret": 264707,
-      "custom_raw_minstret": 154139,
-      "reduction_percent": 41.769956971292785,
-      "scalar_custom_instruction_ratio": 1.7173265688761443
+      "custom_raw_minstret": 236048,
+      "reduction_percent": 10.826687620652269,
+      "scalar_custom_instruction_ratio": 1.1214117467633702
     },
     {
       "case": 0,
       "block": 5,
       "region": "ln2",
       "scalar_raw_minstret": 264694,
-      "custom_raw_minstret": 154124,
-      "reduction_percent": 41.77276402185165,
-      "scalar_custom_instruction_ratio": 1.7174093586981911
+      "custom_raw_minstret": 236033,
+      "reduction_percent": 10.827974944653072,
+      "scalar_custom_instruction_ratio": 1.121427935924214
     },
     {
       "case": 0,
       "block": 5,
       "region": "mlp_gelu",
       "scalar_raw_minstret": 19923909,
-      "custom_raw_minstret": 1213123,
-      "reduction_percent": 93.91121993179149,
-      "scalar_custom_instruction_ratio": 16.42365118788449
+      "custom_raw_minstret": 1942248,
+      "reduction_percent": 90.25167199870266,
+      "scalar_custom_instruction_ratio": 10.25816939958234
     },
     {
       "case": 0,
       "block": 5,
       "region": "mlp_out_boundary",
       "scalar_raw_minstret": 17019525,
-      "custom_raw_minstret": 65878,
-      "reduction_percent": 99.61292691776063,
-      "scalar_custom_instruction_ratio": 258.34914538996327
+      "custom_raw_minstret": 135521,
+      "reduction_percent": 99.20373218406506,
+      "scalar_custom_instruction_ratio": 125.58588705809431
     },
     {
       "case": 0,
       "block": 5,
       "region": "out_residual",
       "scalar_raw_minstret": 4391537,
-      "custom_raw_minstret": 74045,
-      "reduction_percent": 98.31391606173419,
-      "scalar_custom_instruction_ratio": 59.30902829360524
+      "custom_raw_minstret": 121153,
+      "reduction_percent": 97.24121645792806,
+      "scalar_custom_instruction_ratio": 36.24786014378513
     },
     {
       "case": 0,
       "block": 5,
       "region": "qkv",
       "scalar_raw_minstret": 12842024,
-      "custom_raw_minstret": 204,
-      "reduction_percent": 99.99841146535779,
-      "scalar_custom_instruction_ratio": 62951.098039215685
+      "custom_raw_minstret": 67809,
+      "reduction_percent": 99.4719757570925,
+      "scalar_custom_instruction_ratio": 189.38524384668702
     },
     {
       "case": 0,
       "block": 5,
       "region": "sum_stage_raw",
       "scalar_raw_minstret": 57636732,
-      "custom_raw_minstret": 4538607,
-      "reduction_percent": 92.12549559541301,
-      "scalar_custom_instruction_ratio": 12.699211894750967
+      "custom_raw_minstret": 3331413,
+      "reduction_percent": 94.21998284010967,
+      "scalar_custom_instruction_ratio": 17.30098669843697
     },
     {
       "case": 0,
       "block": 6,
       "region": "attention",
       "scalar_raw_minstret": 2930530,
-      "custom_raw_minstret": 2877288,
-      "reduction_percent": 1.816804468816221,
-      "scalar_custom_instruction_ratio": 1.0185042303724896
+      "custom_raw_minstret": 592795,
+      "reduction_percent": 79.7717477725872,
+      "scalar_custom_instruction_ratio": 4.94358083317167
     },
     {
       "case": 0,
       "block": 6,
       "region": "forward",
       "scalar_raw_minstret": 57636911,
-      "custom_raw_minstret": 4538787,
-      "reduction_percent": 92.12520775098443,
-      "scalar_custom_instruction_ratio": 12.698747705058642
+      "custom_raw_minstret": 3331593,
+      "reduction_percent": 94.21968849093943,
+      "scalar_custom_instruction_ratio": 17.30010568517823
     },
     {
       "case": 0,
       "block": 6,
       "region": "ln1",
       "scalar_raw_minstret": 264705,
-      "custom_raw_minstret": 154138,
-      "reduction_percent": 41.76989478853818,
-      "scalar_custom_instruction_ratio": 1.7173247349777472
+      "custom_raw_minstret": 236047,
+      "reduction_percent": 10.826391643527701,
+      "scalar_custom_instruction_ratio": 1.1214080246730525
     },
     {
       "case": 0,
       "block": 6,
       "region": "ln2",
       "scalar_raw_minstret": 264697,
-      "custom_raw_minstret": 154128,
-      "reduction_percent": 41.771912790851424,
-      "scalar_custom_instruction_ratio": 1.717384252050244
+      "custom_raw_minstret": 236037,
+      "reduction_percent": 10.827474433030975,
+      "scalar_custom_instruction_ratio": 1.1214216415223037
     },
     {
       "case": 0,
       "block": 6,
       "region": "mlp_gelu",
       "scalar_raw_minstret": 19923911,
-      "custom_raw_minstret": 1213123,
-      "reduction_percent": 93.9112205429948,
-      "scalar_custom_instruction_ratio": 16.423652836521935
+      "custom_raw_minstret": 1942248,
+      "reduction_percent": 90.25167297725834,
+      "scalar_custom_instruction_ratio": 10.258170429316957
     },
     {
       "case": 0,
       "block": 6,
       "region": "mlp_out_boundary",
       "scalar_raw_minstret": 17019525,
-      "custom_raw_minstret": 65878,
-      "reduction_percent": 99.61292691776063,
-      "scalar_custom_instruction_ratio": 258.34914538996327
+      "custom_raw_minstret": 135521,
+      "reduction_percent": 99.20373218406506,
+      "scalar_custom_instruction_ratio": 125.58588705809431
     },
     {
       "case": 0,
       "block": 6,
       "region": "out_residual",
       "scalar_raw_minstret": 4391537,
-      "custom_raw_minstret": 74045,
-      "reduction_percent": 98.31391606173419,
-      "scalar_custom_instruction_ratio": 59.30902829360524
+      "custom_raw_minstret": 121153,
+      "reduction_percent": 97.24121645792806,
+      "scalar_custom_instruction_ratio": 36.24786014378513
     },
     {
       "case": 0,
       "block": 6,
       "region": "qkv",
       "scalar_raw_minstret": 12842023,
-      "custom_raw_minstret": 204,
-      "reduction_percent": 99.9984114652341,
-      "scalar_custom_instruction_ratio": 62951.0931372549
+      "custom_raw_minstret": 67809,
+      "reduction_percent": 99.47197571597559,
+      "scalar_custom_instruction_ratio": 189.3852290993821
     },
     {
       "case": 0,
       "block": 6,
       "region": "sum_stage_raw",
       "scalar_raw_minstret": 57636928,
-      "custom_raw_minstret": 4538804,
-      "reduction_percent": 92.12518057867345,
-      "scalar_custom_instruction_ratio": 12.698703887632073
+      "custom_raw_minstret": 3331610,
+      "reduction_percent": 94.21966070086178,
+      "scalar_custom_instruction_ratio": 17.300022511638517
     },
     {
       "case": 0,
       "block": 7,
       "region": "attention",
       "scalar_raw_minstret": 2930484,
-      "custom_raw_minstret": 2877242,
-      "reduction_percent": 1.8168329873154059,
-      "scalar_custom_instruction_ratio": 1.0185045262094743
+      "custom_raw_minstret": 592749,
+      "reduction_percent": 79.77299995495625,
+      "scalar_custom_instruction_ratio": 4.943886872858495
     },
     {
       "case": 0,
       "block": 7,
       "region": "forward",
       "scalar_raw_minstret": 57636803,
-      "custom_raw_minstret": 4538673,
-      "reduction_percent": 92.1253907854674,
-      "scalar_custom_instruction_ratio": 12.699042870019497
+      "custom_raw_minstret": 3331479,
+      "reduction_percent": 94.21987545006617,
+      "scalar_custom_instruction_ratio": 17.300665260084184
     },
     {
       "case": 0,
       "block": 7,
       "region": "ln1",
       "scalar_raw_minstret": 264664,
-      "custom_raw_minstret": 154095,
-      "reduction_percent": 41.77712118006227,
-      "scalar_custom_instruction_ratio": 1.7175378824750964
+      "custom_raw_minstret": 236004,
+      "reduction_percent": 10.828824471783092,
+      "scalar_custom_instruction_ratio": 1.1214386196844122
     },
     {
       "case": 0,
       "block": 7,
       "region": "ln2",
       "scalar_raw_minstret": 264672,
-      "custom_raw_minstret": 154102,
-      "reduction_percent": 41.77623624712852,
-      "scalar_custom_instruction_ratio": 1.7175117779133302
+      "custom_raw_minstret": 236011,
+      "reduction_percent": 10.828874984886955,
+      "scalar_custom_instruction_ratio": 1.1214392549499812
     },
     {
       "case": 0,
       "block": 7,
       "region": "mlp_gelu",
       "scalar_raw_minstret": 19923909,
-      "custom_raw_minstret": 1213123,
-      "reduction_percent": 93.91121993179149,
-      "scalar_custom_instruction_ratio": 16.42365118788449
+      "custom_raw_minstret": 1942248,
+      "reduction_percent": 90.25167199870266,
+      "scalar_custom_instruction_ratio": 10.25816939958234
     },
     {
       "case": 0,
       "block": 7,
       "region": "mlp_out_boundary",
       "scalar_raw_minstret": 17019525,
-      "custom_raw_minstret": 65878,
-      "reduction_percent": 99.61292691776063,
-      "scalar_custom_instruction_ratio": 258.34914538996327
+      "custom_raw_minstret": 135521,
+      "reduction_percent": 99.20373218406506,
+      "scalar_custom_instruction_ratio": 125.58588705809431
     },
     {
       "case": 0,
       "block": 7,
       "region": "out_residual",
       "scalar_raw_minstret": 4391538,
-      "custom_raw_minstret": 74045,
-      "reduction_percent": 98.31391644567347,
-      "scalar_custom_instruction_ratio": 59.30904179890607
+      "custom_raw_minstret": 121153,
+      "reduction_percent": 97.24121708613247,
+      "scalar_custom_instruction_ratio": 36.24786839781103
     },
     {
       "case": 0,
       "block": 7,
       "region": "qkv",
       "scalar_raw_minstret": 12842028,
-      "custom_raw_minstret": 205,
-      "reduction_percent": 99.9984036789205,
-      "scalar_custom_instruction_ratio": 62644.039024390244
+      "custom_raw_minstret": 67810,
+      "reduction_percent": 99.47196813462796,
+      "scalar_custom_instruction_ratio": 189.38250995428402
     },
     {
       "case": 0,
       "block": 7,
       "region": "sum_stage_raw",
       "scalar_raw_minstret": 57636820,
-      "custom_raw_minstret": 4538690,
-      "reduction_percent": 92.12536361305152,
-      "scalar_custom_instruction_ratio": 12.698999050386785
+      "custom_raw_minstret": 3331496,
+      "reduction_percent": 94.21984765988131,
+      "scalar_custom_instruction_ratio": 17.30058208084296
     }
   ],
   "counter_overhead_correction": null,

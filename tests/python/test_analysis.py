@@ -43,6 +43,30 @@ class AnalysisTests(unittest.TestCase):
         self.assertEqual(module.parse_profile(joined,'scalar'),module.parse_profile(normal,'scalar'))
         self.assertEqual(module.parse_profile(joined,'scalar')[(0,-1,'chain')],801)
 
+    def test_two_joined_headers_and_current_backend(self):
+        raw = self.profile('xtile-xreqr')
+        joined = module.PROFILE_HEADER + module.CYCLE_HEADER + raw
+        self.assertEqual(module.parse_profile(joined, 'xtile-xreqr')[(0,-1,'chain')], 801)
+        with self.assertRaises(ValueError):
+            module.parse_profile(joined, 'custom')
+
+    def test_current_opcodes_and_mixed_backends(self):
+        header = 'file format elf64-littleriscv\n80000000 <run>:\n'
+        scalar = module.parse_disassembly(header + '80000000: 0001 nop\n')
+        words = [0x400b, 0x5b, 0x105b, 0x205b, 0x305b]
+        text = header + ''.join(f'{0x80000000 + i*4:x}: {w:08x} .insn 4, {w:#x}\n' for i,w in enumerate(words))
+        reg = module.parse_disassembly(text)
+        self.assertEqual(module.validate_disassembly_pair(scalar, reg), 'xtile-xreqr')
+        self.assertEqual(reg['custom_totals']['xreqr_p2'], 1)
+        self.assertEqual(reg['custom_totals']['xreqr_scalar'], 1)
+        with self.assertRaisesRegex(ValueError, 'Mixed'):
+            module.validate_disassembly_pair(scalar, module.parse_disassembly(text + '80000014: 0000402b legacy\n'))
+
+    def test_reserved_conversion_rejected(self):
+        for word in ('0000405b','0200205b'):
+            with self.assertRaisesRegex(ValueError, 'Unsupported custom encoding'):
+                module.parse_disassembly(f'file format elf64-littleriscv\n80000000 <f>:\n80000000: {word} unknown')
+
     def test_truly_missing_or_extra_rows_are_rejected(self):
         text=self.profile('scalar')
         with self.assertRaisesRegex(ValueError,'missing profile regions'):
@@ -67,7 +91,7 @@ class AnalysisTests(unittest.TestCase):
                 '--scalar-log',str(root/'scalar.log'),'--custom-log',str(root/'custom.log'),
                 '--out-dir',str(root/'analysis')],check=True,capture_output=True)
             self.assertTrue((root/'analysis/dynamic_regions.csv').exists())
-            self.assertIn('not a cycle speedup',(root/'analysis/report.md').read_text())
+            self.assertIn('Scalar C retired',(root/'analysis/report.md').read_text())
 
 
 if __name__=='__main__':unittest.main()

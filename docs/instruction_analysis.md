@@ -1,5 +1,7 @@
 # Retired-instruction analysis
 
+> This analysis covers the earlier buffer-based XREQUANT experiment. See the [archived measurements](../results/history/instruction_comparison_benchmark/report.md) and the [current register-based comparison](../results/instruction_comparison_benchmark/report.md).
+
 Measured comparison of the scalar and combined XTILE/XREQUANT backends for the eight-block transformer chain.
 
 The MAC estimates and interpretation were prepared with ChatGPT using measured Spike counts and compiled disassembly.
@@ -10,7 +12,7 @@ For the single benchmark case across blocks 0–7, the whole-chain raw count fal
 
 No counter-overhead correction is applied. Adjacent reads report 1 instruction and the eight-NOP sanity check reports 9 in each log. Chain, full-block and individual-stage intervals are separate measurements, so their sums need not be identical.
 
-The full stage table and exact per-block values are in `../results/instruction_comparison_benchmark/report.md` and `dynamic_regions.csv`.
+The full stage table and exact per-block values are in `../results/history/instruction_comparison_benchmark/report.md` and `dynamic_regions.csv`.
 
 ## What the assembly shows
 
@@ -57,4 +59,4 @@ The current result measures the combined XTILE/XREQUANT backend. It does not sep
 
 Six local analyzer tests passed, covering encoded custom operations, compressed instructions, normal/joined headers, completeness and aggregate checks, missing/extra/duplicate records, declared case counts and CLI output generation. Test fixtures are explicitly synthetic and are not used for the reported performance numbers.
 
-The corrected analyzer was also run against the actual uploaded logs/disassemblies. Their SHA-256 digests and the supplied source-file digests are recorded in `../results/instruction_comparison_benchmark/input_provenance.json`.
+The corrected analyzer was also run against the actual uploaded logs/disassemblies. Their SHA-256 digests and the supplied source-file digests are recorded in `../results/history/instruction_comparison_benchmark/input_provenance.json`.

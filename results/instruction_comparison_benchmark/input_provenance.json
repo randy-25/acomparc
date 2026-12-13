@@ -1,14 +1,18 @@
 {
-  "measurement_scope": "One benchmark case, blocks 0 through 7; actual uploaded Spike logs and RV64 objdump output.",
-  "counter": "raw minstret; no overhead subtraction",
-  "inputs": {
-    "experiments/integer_inference_allblocks/build/tests/full/custom/profile1/profile.log": "004d572c2b5a4a94844325b07651ac98f775cd4ca4f3e3bf794d28297577103d",
-    "experiments/integer_inference_allblocks/build/tests/full/custom/profile1/test_allblocks.dis": "e9ea2a030468195eef52567b14335aca8ac745c885f19fbd54b23ab1fc139a59",
-    "experiments/integer_inference_allblocks/build/tests/full/scalar/profile1/profile.log": "8f13e878ba9d1ea9e5fced5aa8b8ca77fc3df3d1ffb904f9573068a3e9da2a24",
-    "experiments/integer_inference_allblocks/build/tests/full/scalar/profile1/test_allblocks.dis": "fedd5a4de561e74956d9c1f64474bbec1bc349b074d0a8aec6d65ba349ef994e",
-    "experiments/integer_inference_allblocks/python/__pycache__/analyze_instruction_comparison.cpython-312.pyc": "36ae9a3ce488ecab3bfbbdd93b95b3f2cffdc1fbc48faf5609277b75258330eb",
-    "experiments/integer_inference_allblocks/python/analyze_instruction_comparison.py": "8279494a533e0a0364da645c1aaf8d1dc8b58e00f759cad952d2f3131af43397",
-    "experiments/integer_inference_allblocks/tests/full/test_allblocks.c": "7b2fe7712f8b1af0fec28f1e38c95071f0b156d29ebc1a243b503c21f1ba89eb"
-  },
-  "verification": "Six analyzer regression tests passed locally; corrected analyzer processed both uploaded logs and disassemblies. No laptop repository edits, target recompilation or new Spike runs were performed."
+  "backend": "xtile-xreqr",
+  "counter": "raw minstret",
+  "cases": 1,
+  "compiler_version": "riscv64-unknown-elf-gcc (g5115c7e44) 15.2.0",
+  "project_commit": "a898e50143a1c1c730c0d8020f2612d88539eea9",
+  "sha256": {
+    "scalar/test_allblocks.dis": "0c3c78a1289c95a2cf88e84005acdf183c2021cee322dad29a5be139c2e444b6",
+    "xtile-xreqr/test_allblocks.dis": "f38e7dfe7ceaa7b9c7731a202b324c3c427ec8b95dfa0a83a7ab58e5dc6c2006",
+    "scalar/profile.log": "3290a7bab3d27a7fee7d65530b52c3dca11c68ce5809411df69ebcec3545faa5",
+    "xtile-xreqr/profile.log": "93d9d380c171bfe1ce705940851ca1292b17e5a2768b9a8a6b7d1bb92c7c11b1",
+    "history/dynamic_regions.csv": "5ff9184bf9fb576fb37c19d0c47a9a29cee4ef57a50ca9b0669c146db35b9ce2",
+    "scalar/test_allblocks.elf": "0a42410c2f33abb2f925c98ac3f176be11b851a0dd20f0ea0deb3c73456595d7",
+    "xtile-xreqr/test_allblocks.elf": "b4a8765e1a31119484986a2cd610519ab4bd3056efae3ac27930f5fc3979b28c",
+    "compiler_version.txt": "d7e461f633d4e1406a6faf045e69f6f68eb6510450fc82a16d6463a398a469d6",
+    "project_commit.txt": "7730ca1c424ac58fbeb8e2be534034a04da566f3ce2dc486e93aee5e165074c2"
+  }
 }
