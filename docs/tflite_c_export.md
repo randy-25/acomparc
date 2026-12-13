@@ -10,7 +10,7 @@ python scripts/export_c_parameters.py
 
 Default inputs:
 
-- Models: `models/tinystories_3m_blocks_w8a8/20261011T134954617091Z/`
+- Models: `models/tinystories_3m_blocks_w8a8/verified/`
 - Numerical profile: `models/profiles/int8_boundaries_v1.json`
 
 Default outputs under `build/parameter_export/`:

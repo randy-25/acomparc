@@ -41,7 +41,7 @@ Dense weights are INT8. Normalization constants, probabilities, accumulators, an
 |---|---|
 | Project directory | `/home/randy/Documents/ACompArc/model/project` |
 | FP32 checkpoint | `models/tinystories_3m_fp32` |
-| Fixed export directory | `models/tinystories_3m_blocks_w8a8/20261011T134954617091Z` |
+| Fixed export directory | `models/tinystories_3m_blocks_w8a8/verified` |
 | Block file | `block0_w8a8.tflite` in the fixed export directory |
 | Block-0 SHA-256 | `06481f6c5151a83e3c01896d314d902ee9608773d94834848777ccc7282d87a9` |
 | Saved test inputs | `validation_inputs.npz` in the fixed export directory |

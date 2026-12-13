@@ -6,7 +6,7 @@ import numpy as np
 
 EXPERIMENT = Path(__file__).resolve().parents[2]
 PROJECT = EXPERIMENT.parents[1]
-MODELS = PROJECT / 'models/tinystories_3m_blocks_w8a8/20261011T134954617091Z'
+MODELS = PROJECT / 'models/tinystories_3m_blocks_w8a8/verified'
 FP32 = PROJECT / 'models/tinystories_3m_fp32'
 PROFILE = EXPERIMENT / 'profiles/int8_boundaries_v1.json'
 

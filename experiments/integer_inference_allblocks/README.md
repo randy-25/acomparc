@@ -56,7 +56,7 @@ For a separate environment, `requirements-core.txt` and `requirements-host.txt` 
 ## Step 2: confirm the model files
 
 ```bash
-ls models/tinystories_3m_blocks_w8a8/20261011T134954617091Z/block*_w8a8.tflite
+ls models/tinystories_3m_blocks_w8a8/verified/block*_w8a8.tflite
 ```
 
 Expect files for blocks 0 through 7. For full host validation, also retain `validation_inputs.npz` in that directory and the model/tokenizer at `models/tinystories_3m_fp32/`.
