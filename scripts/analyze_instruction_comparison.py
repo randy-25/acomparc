@@ -279,10 +279,6 @@ def report_text(data, backend, rows, old):
             "",
             f"The accelerated executable has **{xtile_count} XTILE sites** and **{reg_count} register-based XREQUANT sites**. The scalar and packed conversion sites count separately.",
         ]
-        lines += [
-            "",
-            "The register backend uses opcode `0x5B` for configuration, zero points and scalar or packed conversions. The decoder found no legacy `0x2B` buffer instructions.",
-        ]
     lines += [
         "",
         "[Static counts by function](static_functions.csv) · [Scalar kernels](scalar_kernels.dis) · [Accelerated kernels](custom_kernels.dis) · [Machine-readable results](comparison.json) · [Input hashes](input_provenance.json)",

@@ -20,7 +20,7 @@ module xtile_dma import cvw::*; #(
 
     input logic [P.PA_BITS-1:0]          i_cmd_address, // base address for memory to be read by DMA
     input logic                          i_cmd_write, // 0 = read from memory, 1 = write to memory
-    input logic [2:0]                    i_cmd_size, // data size. 0 = 8 bits, 2 = 32 bits, 3 = 64 bits
+    input logic [2:0]                    i_cmd_size, // data size. 0 = 8 bits (1 byte), 2 = 32 bits (4 bytes), 3 = 64 bits (8 bytes)
     input logic [COUNT_WIDTH-1:0]        i_cmd_count, // how many transfers per row
     input logic [COUNT_WIDTH-1:0]        i_cmd_rows, // how many rows
     input logic [1:0]                    i_cmd_buffer, // buffer encoding, 0 = input buffer, 1 = weight buffer, 2 = output buffer
