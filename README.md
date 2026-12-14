@@ -6,9 +6,9 @@
 
 ## Description
 
-This project runs integer inference for all eight transformer blocks of TinyStories-3M on bare-metal RISC-V. XTILE accelerates matrix accumulation and register-based XREQUANT accelerates fixed-point requantization. Modified Spike checks correctness and counts retired instructions. CV-Wally with Verilator measures cycles on the integrated RTL.
+This project runs integer inference for all eight transformer blocks of TinyStories-3M on bare-metal RISC-V. XTILE accelerates matrix accumulation and register-based XREQUANT accelerates fixed-point requantization. Modified Spike checks correctness and counts retired instructions. CV-Wally with Verilator measures cycles on the integrated RTL. For one 32-token input, the accelerated eight-block chain took **44,259,503 cycles**, a [10.81× speedup at the same clock frequency](#cycle-performance) over scalar C.
 
-## Work environment
+## Work Environment
 
 We ran the software and simulations on **Ubuntu 24.04**.
 
@@ -38,21 +38,67 @@ The C implementation executes blocks 0–7 using INT8 block boundaries and INT32
 
 Tokenization, embeddings, final LayerNorm and the vocabulary head run on the Python host.
 
+## Integrated Hardware Architecture
+
+![CV-Wally with XRequant in Execute and XTile connected to the shared AHB bus](docs/diagrams/cvw_integrated_architecture.png)
+
+Adapted from [CORE-V Wally](https://github.com/openhwfoundation/cvw). Purple marks custom instruction decoding, orange marks XRequant and green marks XTile and its memory interface. 
+
+### XTile Integration
+
+XTile performs dense projections and the two attention matrix products on an 8 × 8 systolic array. The CPU sets the matrix dimensions, base addresses and zero points through custom instructions. When RUN reaches the Memory stage, `XTileStallM` holds the instruction until the accelerator completes or reports a fault.
+
+The DMA loads the input and weight buffers and writes INT32 accumulators back to memory. An AHB arbiter shares the bus between the DMA and CV-Wally’s external bus unit. See the [XTile instruction interface and hardware architecture](docs/xtile.md).
+
+### XRequant Integration
+
+XRequant operates alongside the integer execution unit in Execute. It reads forwarded register operands, applies the configured fixed-point conversion and returns the result through the integer writeback path. Modes 2 and 4 also support packed conversion of two INT32 values into two INT8 results using a shared multiplier.
+
+Configuration and zero-point writes take effect in the Memory stage. Mode 0 bypasses multiplication and takes one Execute cycle. Modes 1–4 take two Execute cycles. During the first cycle, `XReqBusyE` holds the instruction while the unit registers the partial products. These counts exclude configuration instructions and unrelated pipeline stalls. See the [XRequant register interface](docs/xrequant_register_v1.md) and [two-stage multiplier implementation](experiments/xrequant_reg/mul2/README.md).
+
+### Pipeline Execution and Memory Access
+
+The two units exchange data through software. For a projection, the CPU prepares the buffers, runs XTile, loads the accumulators, adds bias where required and passes the values to XRequant in integer registers. The CPU then stores the converted outputs. XRequant has no DMA interface.
+
+XTile bypasses the CPU data cache. Before RUN, the cached CV-Wally build cleans the input and weight cache blocks and flushes the output blocks. After RUN, it invalidates the output blocks before the CPU reads them. The [projection helpers](src/sw/projection.c) use fences to order these operations. Spike runs with DMA cache maintenance disabled.
+
 ## Retired-Instruction Profile Summary
 
-- [Measurements and stage comparison](results/instruction_comparison_benchmark/report.md)
-- [Detailed MAC, assembly, and bottleneck analysis](docs/instruction_analysis.md)
+For one input across blocks 0–7, Spike’s `REPORT=console` run retired **461,087,565 instructions** with scalar C and **26,644,987** with `xtile-xreqr`, a **94.22% reduction**. Both runs passed the chain, block and stage output checks.
 
-<i>The MAC instruction estimates and bottleneck analysis were calculated with assistance from ChatGPT using the measured Spike instruction counts and compiled disassembly.</i>
+Part 6 (MLP expansion and GELU) accounted for 15,537,984 instructions, or **58.31%** of the summed accelerated stage counts. Attention followed at 17.77%. These percentages describe retired instructions. The cycle measurements below cover the full chain.
 
-## Custom instructions and cycle estimates
+[Spike measurements by block and stage](results/instruction_comparison_benchmark/report.md) · [Assembly and instruction analysis](docs/instruction_analysis.md)
 
-- [XTILE instruction specification](docs/xtile.md)
-- [Register-based XREQUANT v1 instruction specification](docs/xrequant_register_v1.md)
-- [Current two-cycle XREQUANT RTL implementation](experiments/xrequant_reg/mul2/README.md)
-- [Original Scalar Cycle Analysis](docs/scalar_cycle_analysis.md)
-- [XTILE systolic array cycle estimate](docs/systolic_array_estimation_cycle.md)
-- [Preliminary scalar and XTILE cycle comparison](docs/comparison_scalar_custom.md)
+## Cycle Performance
+
+All three configurations passed the same one-input, eight-block self-check on CV-Wally `rv64gc` with Verilator 5.036. The table uses the RTL counters from `REPORT=signature`. Speedup divides the scalar cycle count by each configuration’s cycle count at the same clock frequency.
+
+| Configuration | Retired instructions (`minstret`) | Cycles (`mcycle`) | CPI | Speedup |
+|---|---:|---:|---:|---:|
+| Scalar C | 461,088,136 | 478,415,233 | 1.038 | 1.00× |
+| XTile + XRequant, scalar attention products | 45,301,324 | 62,380,071 | 1.377 | 7.67× |
+| XTile + XRequant, XTile attention products | 26,956,444 | 44,259,503 | 1.642 | **10.81×** |
+
+Moving the attention score and context matrix products to XTile reduced cycles by **29.05%** compared with the first accelerated build. Softmax still runs in C. Both accelerated builds include DMA cache maintenance.
+
+[Recorded runs and profiling commands](tests/sw/full/README.md#recorded-runs) · [Historical cycle estimates](docs/history/cycles/comparison_scalar_custom.md)
+
+## Physical Implementation and PPA
+
+We synthesized the baseline and modified `wallypipelinedsocwrapper` designs with the same `syn_sram_rv64gc_soc` configuration. Both include the CPU caches and SRAM mappings. Main memory is external. The runs used SAED32 RVT at the typical corner, 1.05 V and 25 °C.
+
+| Metric | Baseline | With XTile and XRequant |
+|---|---:|---:|
+| Design Compiler cell area | 3.844 mm² | 8.493 mm² |
+| RTL Architect cell area | 3.640 mm² | 6.989 mm² |
+| Design Compiler frequency estimated from setup slack | 283.3 MHz | 246.5 MHz |
+| RTL Architect frequency estimated from setup slack | 289.0 MHz | 274.7 MHz |
+| Design Compiler vectorless power estimate | 407 mW | 1,610 mW |
+
+**Neither design met the 1 GHz target.** Both tools rejected the reset false-path constraint. Assuming the simulated cycle counts hold at the estimated frequencies, the projected speedup is **9.41×** with Design Compiler timing and **10.27×** with RTL Architect timing. The vectorless power estimates do not measure inference energy.
+
+[Full PPA comparison, constraints and synthesis reports](phy_impl_report/README.md)
 
 ## Directory layout
 
@@ -94,6 +140,10 @@ project/
 ├── notebooks/                        # Current eight-block numerical analysis
 │
 ├── docs/
+│   ├── diagrams/                     # Architecture figures and Draw.io source
+│   ├── xtile.md                      # XTile instruction interface and RTL
+│   ├── instruction_analysis.md       # Scalar and accelerated assembly
+│   ├── history/cycles/               # Preliminary cycle analysis
 │   ├── numerical_spec.md             # Equations, formats, and requantization rules
 │   ├── xrequant_register_v1.md        # Register-based XREQUANT instruction specification
 │   └── history/inference/            # Historical implementation guides and manifests
@@ -269,9 +319,7 @@ PROFILE,backend,case,-1,chain,raw_minstret
 
 For per-block and per-stage counts in Spike, use `REPORT=console`. A `forward` record measures one block. Use the `chain` record for the whole-chain comparison.
 
-On CV-Wally `rv64gc` with Verilator 5.036, the optimized `xtile-xreqr` build passed the one-input, eight-block self-check with the data cache and DMA cache maintenance enabled. It retired **26,956,444 instructions** and took **44,259,503 cycles**, **29.05% fewer cycles** than the earlier XTILE + XREQUANT run and a **10.81× speedup** over the measured scalar baseline of 478,415,233 cycles at the same clock frequency. The [full-block simulation guide](tests/sw/full/README.md) lists all three runs and the profiling commands.
-
-## Optional model replacement
+## Export new W8A8 TFLite blocks
 
 Skip this section to reproduce the reported results. Keep `verified/` unchanged so the original benchmark remains reproducible.
 

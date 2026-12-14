@@ -1,203 +1,182 @@
-# Register-based XREQUANT v1
+# Register-based XRequant v1
 
-Status: instruction specification and tested host semantic model. CFG/ZP RTL
-and a testbench are supplied but have not been simulated here. The arithmetic
-RTL, Spike integration, and CV-Wally integration are not implemented by this
-package. No cycle, area, or timing result is claimed.
+XRequant rescales signed integers between inference operations. Software sets the mode, shift and zero points, then supplies the input and multiplier in RV64 registers. A scalar instruction returns one converted value. A packed instruction (P2) returns two INT8 values. The CPU loads the inputs and stores the results.
 
-This design is separate from the previous buffer-wide XREQUANT engine. It has
-no DMA, RUN, element count, retained multiplier, or retained memory pointers.
-The first implementation milestone comprises CFG, SET_ZP, scalar conversion,
-and packed conversion. The fused-load form is reserved for a later milestone.
+## 1. Calling XRequant from C
 
-## 1. Instruction interface
+After a query projection, [XTile](xtile.md) writes INT32 dot products to memory and software adds the bias. The next stage needs INT8 values. The [Block 0 implementation](../src/sw/blocks/block0.c) converts all 32 × 128 query elements using one set of parameters.
 
-| Mnemonic | Sources | Effect |
+```c
+requantize_i32_to_i8(accumulator, q_output, elements,
+                     BLOCK0_Q_MULTIPLIER, BLOCK0_QKV_REQUANT_SHIFT,
+                     BLOCK0_Q_OUTPUT_ZERO_POINT);
+```
+
+The [C implementation](../src/sw/requantization.c) writes CFG and the zero points once per nonempty call. It packs adjacent INT32 inputs in pairs and handles an odd final element with the scalar instruction. For 4,096 query elements, this takes two setup instructions and 2,048 P2 instructions. The CPU also executes loads, packing, stores and loop control.
+
+### Where inference uses XRequant
+
+| Mode | C function | Conversion | Example in Block 0 |
+|---:|---|---|---|
+| 0 | `requantize_shift_i64_to_i32` | INT64 → INT32 | LayerNorm square and normalization shifts |
+| 1 | `requantize_i64_to_i8` | INT64 → INT8 | LayerNorm output and wide GELU intermediates |
+| 2 | `requantize_i32_to_i8` | INT32 → INT8 | Q, K and V projections, attention context and MLP outputs |
+| 3 | `requantize_i8_to_i32` | INT8 → INT32 | Rescaling a residual branch before addition |
+| 4 | `requantize_two_round_i32_to_i8` | INT32 → INT8 | Final GELU product with two rounding steps |
+
+Use separate input and output buffers. The pair loop accepts naturally aligned INT32 inputs and byte-aligned INT8 outputs. A zero count returns immediately. [Makefile.xreqr](../tests/sw/full/Makefile.xreqr) selects these routines with `BACKEND=xreqr` for scalar projections or `BACKEND=xtile-xreqr` for XTile projections.
+
+### Arithmetic and rounding
+
+Let `x` be the signed input, `m` the signed multiplier in `rs2`, `s` the configured shift and `zin` and `zout` the retained zero points. The first rounding operation adds half a step before an arithmetic right shift. Exact ties go toward positive infinity, so 3/2 rounds to 2 and −3/2 rounds to −1.
+
+$$
+R_{+}(v,s)=\left\lfloor\frac{v+2^{s-1}}{2^s}\right\rfloor
+$$
+
+Mode 4 applies a second rounding operation with ties away from zero. For a positive shift, −3/2 rounds to −2. A shift of zero leaves the first result unchanged.
+
+$$
+R_{\mathrm{away}}(v,s)=\begin{cases}
+v & s=0 \\
+\operatorname{sgn}(v)\left\lfloor\dfrac{|v|+2^{s-1}}{2^s}\right\rfloor & s>0
+\end{cases}
+$$
+
+| Mode | Value before the output range check | Required parameters | Result |
+|---:|---|---|---|
+| 0 | `Rplus(x, s)` | Both zero points zero, multiplier ignored | Checked INT32 |
+| 1 | `Rplus(x × m, s) + zout` | `zin = 0` | Clamped INT8 |
+| 2 | `Rplus(x × m, s) + zout` | `zin = 0` | Clamped INT8 |
+| 3 | `Rplus((x − zin) × m, s)` | `zout = 0` | Checked INT32 |
+| 4 | `Raway(Rplus(x × m, 31), s) + zout` | `zin = 0` and `1 ≤ m ≤ 2³¹ − 1` | Clamped INT8 |
+
+`Rplus` and `Raway` denote the two operations above. Modes 1–3 accept a signed INT64 multiplier. INT8 results saturate to [−128, 127]. An out-of-range INT32 result raises an arithmetic fault. The product, first rounding addition and applicable output zero-point addition must each fit signed INT64 before any narrowing.
+
+**Why mode 4 rounds twice.** With `x = 1`, `m = 2³⁰`, `s = 1` and `zout = 0`, the first round produces 1 and the second round also produces 1. Combining both shifts into a single 32-bit shift with one rounding would produce 0. XRequant performs both steps within each lane of one instruction.
+
+## 2. Instruction and register interface
+
+The [RV64 wrappers](../src/sw/xrequant_reg.h) use `.insn r` to emit the four instructions below. The mnemonics describe the operations. The assembler only needs to encode the R-type fields.
+
+| Instruction | Inputs | Effect |
 |---|---|---|
-| `xrequant.cfg rs1` | Packed configuration | Retain mode and shift |
-| `xrequant.set_zp rs1, rs2` | Low signed INT32 of each register | Retain input/output zero points |
-| `xrequant rd, rs1, rs2` | Input value and signed INT64 multiplier | Return one sign-extended conversion result |
-| `xrequant.p2 rd, rs1, rs2` | Two packed INT32 inputs and shared multiplier | Return two packed INT8 results |
-| `xrequant.ld rd, rs1, rs2` | Address and multiplier | Future fused load and conversion; illegal in v1 |
+| `xrequant.cfg rs1` | Packed 64-bit configuration | Validate and retain the mode and shift |
+| `xrequant.set_zp rs1, rs2` | Signed low 32 bits of each source | Retain `zin` and `zout` |
+| `xrequant rd, rs1, rs2` | One signed input and a multiplier | Sign-extend the INT8 or INT32 result into `rd` |
+| `xrequant.p2 rd, rs1, rs2` | Two signed INT32 inputs and one shared multiplier | Pack two INT8 results into the low 16 bits of `rd` |
 
-Names are explanatory mnemonics. The C wrappers emit `.insn`; assembler
-mnemonic registration is not provided. RV64 is required.
+### Instruction encoding
 
-## 2. Retained configuration
+| Bits | 31–25 | 24–20 | 19–15 | 14–12 | 11–7 | 6–0 |
+|---|---|---|---|---|---|---|
+| Field | funct7 | rs2 | rs1 | funct3 | rd | opcode |
+| Value | 0000000 | varies | varies | operation | varies | 1011011 |
 
-| CFG bits | Meaning |
+| Instruction | funct3 | rs1 | rs2 | rd | Match | Mask |
+|---|---|---|---|---|---|---|
+| `xrequant.cfg` | 000 | CFG | x0 | x0 | `0x0000005B` | `0xFFF07FFF` |
+| `xrequant.set_zp` | 001 | zin | zout | x0 | `0x0000105B` | `0xFE007FFF` |
+| `xrequant` | 010 | Input | Multiplier | Result | `0x0000205B` | `0xFE00707F` |
+| `xrequant.p2` | 011 | Input pair | Multiplier | Result pair | `0x0000305B` | `0xFE00707F` |
+
+The [decoder](../src/hw/xrequant_reg/xrequant_reg_decode.sv) recognizes a word when `(word & mask) == match`. All four operations use custom-2 opcode `0x5B`. Values 4–7 of `funct3` are illegal in v1. A destination can overlap either source. Writing to `x0` discards the result while retaining the normal fault checks.
+
+### Packing the 64-bit configuration register
+
+| Bits | Field | Width | Description |
+|---|---|---:|---|
+| `[63:9]` | Reserved | 55 bits | Must be zero |
+| `[8:3]` | Shift | 6 bits | 1–63 for modes 0–3, 0–31 for the second shift in mode 4 |
+| `[2:0]` | Mode | 3 bits | 0–4 as defined above |
+
+The wrapper packs `CFG = mode + (shift << 3)` after validating both fields. Reset clears both setup-valid flags. Initialize CFG and SET_ZP in either order before the first conversion, even when both zero points are zero. Each setter changes only its own fields. Conversion checks the zero points against the selected mode. The multiplier comes from `rs2` on each conversion.
+
+### Scalar and packed register layout
+
+Scalar mode uses all 64 bits of `rs1` in modes 0 and 1, the low 32 bits in modes 2 and 4, and the low 8 bits in mode 3. The selected field is signed. P2 is legal only in modes 2 and 4. Both lanes share the same mode, shift, zero points and multiplier. Use separate scalar instructions when adjacent elements need different multipliers.
+
+| Field | P2 interpretation |
 |---|---|
-| `[2:0]` | Mode |
-| `[8:3]` | Shift |
-| `[63:9]` | Reserved, must be zero |
+| `rs1[31:0]` | Signed INT32 input 0 |
+| `rs1[63:32]` | Signed INT32 input 1 |
+| `rs2[63:0]` | Shared signed multiplier |
+| `rd[7:0]` | INT8 result 0 |
+| `rd[15:8]` | INT8 result 1 |
+| `rd[63:16]` | Zero |
 
-Modes 0–3 allow shift 1–63; mode 4 allows shift 0–31. Modes 5–7 are illegal.
-An invalid CFG traps and preserves the previous configuration and valid flag.
-SET_ZP always captures the low 32 bits as signed; upper bits are ignored.
-Mode-specific ZP compatibility is checked when a conversion executes, allowing
-the setters in either order. Each setter updates only its own category.
+### Full command example to run XRequant
 
-Reset marks CFG and ZP invalid and clears their values. Both categories must be
-explicitly initialized before conversion, including zero ZPs. Values survive
-successful conversions and arithmetic faults. Changing CFG does not clear ZP.
-There is no count or multiplier setup-valid flag in this design.
+The [full-inference test](../tests/sw/full/test_allblocks.c) converts `{-9, 300, 5}` using mode 2, multiplier 3, shift 2 and output zero point 1. The following example expands the helper call into setup, one P2 conversion and a scalar tail.
 
-Configuration is per hart. Setters change state only on architectural commit;
-flushed or faulting instructions must not update it. CPU integration must handle
-dependencies between setters and conversions. In the initial bare-metal scope,
-software interrupt/trap handlers must preserve the configuration if they use
-XREQUANT. Context save/restore instructions are not part of v1; privileged and
-multitasking lifecycle support remains future work.
+```c
+#include "xrequant_reg.h"
 
-## 3. Scalar arithmetic
+void convert_three(const int32_t input[3], int8_t output[3])
+{
+    uint64_t cfg;
+    if (!xreqr_pack_cfg(2, 2, &cfg)) {
+        __builtin_trap();
+    }
+    xreqr_cfg(cfg);                 // 0x12
+    xreqr_set_zp(0, 1);
 
-Let x be the signed input, m = signed INT64(rs2), s the configured shift,
-zin/zout the retained signed INT32 zero points. For narrower inputs, interpret
-only the corresponding low bits of rs1; ignore its upper bits.
+    const uint64_t pair = (uint32_t)input[0] |
+                          ((uint64_t)(uint32_t)input[1] << 32);
+    const uint64_t result = xreqr_p2(pair, 3);
+    output[0] = (int8_t)(uint8_t)result;
+    output[1] = (int8_t)(uint8_t)(result >> 8);
+    output[2] = (int8_t)xreqr_scalar((uint32_t)input[2], 3);
+}
+```
 
-| Mode | Input | Equation | Output | Constraints |
-|---|---|---|---|---|
-| 0 | INT64 | `Rplus(x,s)` | Checked INT32 | zin=zout=0; multiplier ignored |
-| 1 | INT64 | `clamp8(Rplus(x*m,s)+zout)` | INT8 | zin=0 |
-| 2 | INT32 | `clamp8(Rplus(x*m,s)+zout)` | INT8 | zin=0 |
-| 3 | INT8 | `Rplus((x-zin)*m,s)` | Checked INT32 | zout=0 |
-| 4 | INT32 | `clamp8(Raway(Rplus(x*m,31),s)+zout)` | INT8 | zin=0; 1 <= m <= INT32_MAX |
+| Input | Product | Rounded after shift 2 | Add 1 | Stored INT8 |
+|---:|---:|---:|---:|---:|
+| −9 | −27 | −7 | −6 | −6 |
+| 300 | 900 | 225 | 226 | 127 |
+| 5 | 15 | 4 | 5 | 5 |
 
-The scalar INT8 or INT32 result is sign-extended into the entire 64-bit rd.
-This register representation differs from the old unit's zero-filled INT8
-32-bit output container; the represented integer is unchanged.
+The first pair enters `rs1` as `0x0000012CFFFFFFF7`. P2 returns `0x0000000000007FFA`. The low byte `0xFA` represents −6 and the next byte `0x7F` represents 127. The scalar tail returns 5. The three stored values are `{-6, 127, 5}`.
 
-### Rounding
+### Sharing data with XTile
 
-`Rplus(v,s) = floor((v + 2^(s-1)) / 2^s)`.
-This is nearest rounding with exact ties toward positive infinity, e.g. 3/2
-becomes 2 and -3/2 becomes -1. The addition is checked for signed INT64 overflow
-BEFORE division/right shift.
+XRequant operates on CPU registers. When XTile produces the input, its [DMA cache maintenance](xtile.md#sharing-memory-with-cv-wally) must finish before the CPU loads the results. The CPU can then add bias, issue the conversions and store the output bytes through its normal memory path. XRequant itself requires no DMA setup or cache block instructions.
 
-For s>0, `Raway(v,s) = sign(v)*floor((abs(v)+2^(s-1))/2^s)`.
-For s=0, `Raway(v,0)=v`. This rounds exact ties away from zero.
-Mode 4 always performs its first shift of 31 and then the configured second
-shift. Software issues the conversion instruction ONCE, including for P2.
+## 3. Hardware architecture
 
-Example distinguishing mode 4 from a combined shift: x=1, m=2^30, s=1,
-zout=0 gives first-round result 1, second-round result 1. A single combined
-shift by 32 with one rounding would give 0 and is incorrect for this mode.
+![Xreuqant Register Based Architecture](diagrams/xrequant_architecture.png)
 
-### Width and overflow
 
-All products must fit signed INT64 before rounding, even if the final output
-would fit. The multiplier is signed INT64 in modes 1–3. Input centering in
-mode 3 must be wide enough for signed INT8 minus arbitrary signed INT32
-(33 signed bits suffice). Exact signed INT64 x INT64 multiplication may require
-128 bits for calculation/overflow detection; this does not prescribe a
-single-cycle 128-bit datapath.
+The [CV-Wally core](../cvw_custom/modified/src/wally/wallypipelinedcore.sv) instantiates `xrequant_reg_execute` for RV64. The unit receives a 32-bit instruction and two forwarded 64-bit source operands in Execute (E). It returns a 64-bit result to the [integer datapath](../cvw_custom/modified/src/ieu/datapath.sv) and reports faults in Memory (M).
 
-Each Rplus offset addition and applicable output-ZP addition must fit INT64.
-Modes 0/3 require the final value to fit INT32; there is no INT32 saturation.
-`clamp8(v)=min(127,max(-128,v))`; INT8 saturation is successful conversion,
-not an error. Mode 4's second-round range fits INT64 under its valid operands.
 
-## 4. Packed semantics
+## 4. RTL Implementation
 
-P2 is legal ONLY for modes 2 and 4. Both lanes use the same multiplier, mode,
-shift and ZPs. Per-channel parameters differing between the two values need
-separate scalar operations or another future instruction.
-
-| Field | Meaning |
+| SystemVerilog file | Function |
 |---|---|
-| rs1[31:0] | Signed INT32 input 0 |
-| rs1[63:32] | Signed INT32 input 1 |
-| rs2[63:0] | Shared signed INT64 multiplier |
-| rd[7:0] | INT8 output 0, raw two's-complement byte |
-| rd[15:8] | INT8 output 1, raw two's-complement byte |
-| rd[63:16] | Zero |
+| [xrequant_reg_execute.sv](../src/hw/xrequant_reg/xrequant_reg_execute.sv) | Connects the unit to CV-Wally, forwards setup values and controls stalls, partial-product registers and faults. |
+| [xrequant_reg_cfg.sv](../src/hw/xrequant_reg/xrequant_reg_cfg.sv) | Retains mode, shift, both zero points and the two setup-valid flags. |
+| [xrequant_reg_front.sv](../src/hw/xrequant_reg/xrequant_reg_front.sv) | Combines instruction decoding, setup checks and operand preparation. |
+| [xrequant_reg_decode.sv](../src/hw/xrequant_reg/xrequant_reg_decode.sv) | Recognizes the four encodings. One instance is in the IEU controller and one is in the XRequant front end. |
+| [xrequant_reg_validate.sv](../src/hw/xrequant_reg/xrequant_reg_validate.sv) | Checks setup validity, mode, shift, multiplier, zero points and P2 eligibility. |
+| [xrequant_reg_prepare.sv](../src/hw/xrequant_reg/xrequant_reg_prepare.sv) | Selects the signed input width and subtracts the input zero point in mode 3. |
+| [xrequant_reg_mul_partials.sv](../src/hw/xrequant_reg/xrequant_reg_mul_partials.sv) | Multiplies one prepared operand by the low and high halves of the shared multiplier. |
+| [xrequant_reg_mul_merge.sv](../src/hw/xrequant_reg/xrequant_reg_mul_merge.sv) | Shifts and adds the registered partial products to recover the signed 128-bit product. |
+| [xrequant_reg_finish.sv](../src/hw/xrequant_reg/xrequant_reg_finish.sv) | Selects the rounding path, combines active lane errors and formats the 64-bit destination. |
+| [xrequant_reg_round_first.sv](../src/hw/xrequant_reg/xrequant_reg_round_first.sv) | Checks the product and rounding addition for INT64 overflow, then applies the first rounded shift. |
+| [xrequant_reg_round_second.sv](../src/hw/xrequant_reg/xrequant_reg_round_second.sv) | Implements the mode 4 second shift with ties away from zero. |
+| [xrequant_reg_finalize.sv](../src/hw/xrequant_reg/xrequant_reg_finalize.sv) | Checks INT32 range or adds the output zero point and saturates to INT8. |
 
-Both lanes must complete successfully before writing any rd bits. If either
-fails, rd remains unchanged. Both rounding stages for mode 4 occur internally
-for EACH lane. P2 means two elements, not two stages. It need not execute in
-one cycle or require two physical arithmetic lanes.
+## 5. Spike and RTL behavior
 
-For little-endian data, aligned `ld; xrequant.p2; sh` processes two adjacent
-INT32 inputs and stores two adjacent INT8 outputs. If input alignment is only
-four bytes, peel one scalar element when appropriate or pack two ordinary
-32-bit loads explicitly. Use the scalar form for an odd final element. Input
-and output buffers should not overlap in the supplied software loop.
+Spike keeps the setup state per hart. Its [CFG](../spike_custom/modified/riscv/insns/xreqr_cfg.h) and [SET_ZP](../spike_custom/modified/riscv/insns/xreqr_set_zp.h) handlers update that state. The [scalar](../spike_custom/modified/riscv/insns/xreqr_scalar.h) and [P2](../spike_custom/modified/riscv/insns/xreqr_p2.h) handlers use the same [arithmetic checks](../spike_custom/modified/riscv/xreqr_common.h). CV-Wally routes the cause through its [trap logic](../cvw_custom/modified/src/privileged/trap.sv).
 
-## 5. Register overlap and traps
-
-Read sources before destination modification. All rd/rs1/rs2 overlaps are legal.
-x0 supplies zero and discards writes. rd=x0 does not suppress validation or
-arithmetic faults. A failed conversion leaves all registers and retained setup
-unchanged. Each successful conversion is one retired instruction, irrespective
-of implementation cycles or number of lanes.
-
-| Condition | Cause | mtval |
-|---|---:|---|
-| Invalid encoding/CFG, missing setup, invalid mode/ZP/multiplier | 2 | Faulting instruction word |
-| Product/rounding overflow or required INT32 range failure | 25 | Faulting instruction word |
-
-Cause 25 reuses the previous project's XREQUANT overflow convention; it is a
-project-specific choice, not a standard RISC-V exception assignment. mepc points
-to the faulting instruction. Instruction-fetch exceptions are CPU behavior.
-Register-only v1 conversions cause no operand-memory faults.
-
-## 6. Proposed nonconflicting encoding
-
-Use custom-2 opcode `0x5b` and funct7=0 for every instruction. The old buffer
-engine uses custom-1 (`0x2b`), and XTILE uses custom-0 (`0x0b`). This allocation
-avoids those known collisions; integrating another extension requires checking
-its opcode map. All instructions are 32 bits.
-
-| Operation | funct3 | Fixed fields | MATCH | MASK |
-|---|---:|---|---|---|
-| CFG | 0 | rd=x0, rs2=x0 | 0x0000005b | 0xfff07fff |
-| SET_ZP | 1 | rd=x0 | 0x0000105b | 0xfe007fff |
-| Scalar | 2 | none | 0x0000205b | 0xfe00707f |
-| P2 | 3 | none | 0x0000305b | 0xfe00707f |
-| LD (future reservation) | 4 | none | 0x0000405b | 0xfe00707f |
-
-Recognition is `(word & MASK)==MATCH`. LD and funct3=5–7 are illegal in v1.
-Simulator extension enablement and decoder wiring require integration work.
-
-## 7. Section 7 exploration and evaluation
-
-| Milestone | Feature | Comparison |
+| Condition | Spike | CV-Wally |
 |---|---|---|
-| R0 | Existing scalar software arithmetic | Reference outputs and baseline |
-| R1 | Scalar register XREQUANT | R0 vs R1 |
-| R2 | Packed P2 | R1 vs R2 |
-| R3, optional | Fused load + requantization | Compare identical packing/loop schedules to isolate fusion |
+| Invalid encoding, reserved CFG bits, invalid mode or shift | Illegal instruction, cause 2. Previous CFG remains valid if already set. | Decode or setup checks reject the instruction and prevent a setup write. |
+| Missing CFG or ZP, incompatible zero points, illegal P2 mode or invalid mode 4 multiplier | Illegal instruction, cause 2. | The front end rejects the conversion with cause 2. |
+| Product, rounding addition or output addition exceeds INT64, or a checked result exceeds INT32 | Project-specific arithmetic exception, cause 25. | The finish logic reports an arithmetic error and the execute unit raises cause 25. |
+| INT8 result outside [−128, 127] after valid arithmetic | Return the nearest endpoint. | The finalizer saturates the result without a fault. |
+| Either P2 lane fails | Leave `rd` unchanged. | Suppress writeback for the entire pair. |
 
-P2 is an additional compute proposal permitted by Section 7. Fused load plus
-requantization adapts the load+MAC example, so no grading credit is guaranteed.
-Other possible later experiments are CPU post-increment load/store, hardware
-loops, limited dual issue, prefetching, and cache-configuration exploration.
-None is claimed implemented by v1. A pipelined arithmetic block is not a
-pipelined cache. An internal controller loop is not a CPU hardware loop.
-
-For future LD, first validate configuration/parameters, load one signed input
-through the CPU LSU/cache under normal access permissions, then convert and
-commit rd. Resolve load/alignment faults before arithmetic, with rd unchanged
-on either fault. The optional form is not a DMA engine and does not increment
-the address or store a result. Detailed LSU/pipeline behavior must be specified
-and tested before enabling this reserved encoding.
-
-Measure instructions/output, cycles/output, code size, clock frequency,
-hardware resources and total kernel time including loads/stores. Include setup
-for short buffers; also report steady-state separately. Use matching cache and
-memory-completion conditions. Spike supplies functional/instruction results,
-not CV-Wally cycle timing. P2's two elements/instruction is not a measured
-two elements/cycle claim. Check actual workload parameter sharing before
-assuming the packed form can accelerate every conversion boundary.
-
-## 8. Implementation order
-
-1. Verify semantics and encoding with the supplied host model.
-2. Add per-hart CFG/ZP state and four instruction handlers to the real Spike
-   checkout; run bare-metal directed and differential tests.
-3. Simulate CFG/ZP RTL, implement the arithmetic unit, and verify scalar/P2
-   behavior, backpressure, flush/reset and exception commit.
-4. Connect CV-Wally decode, register operands, forwarding/stalls and writeback.
-5. Measure R1/R2 and decide whether the optional LD form is justified.
-
-The host model is an integration reference, not a replacement Spike or CPU.
+A successful scalar or P2 conversion retires as one instruction. Spike can verify register values and instruction counts. Use CV-Wally to measure cycles. The bare-metal code assumes exclusive use of the retained setup. A handler that changes it must restore the interrupted code’s settings before execution resumes.

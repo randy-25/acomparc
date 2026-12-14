@@ -4,7 +4,7 @@ Rough ASIC estimate for the six dense projections in each of the eight TinyStori
 
 ## Engine
 
-![8×8 output-stationary engine](diagrams/systolic_array_engine.png)
+![8×8 output-stationary engine](../../diagrams/systolic_array_engine.png)
 
 The engine has **8×8 = 64 processing elements (PEs)**. Each PE computes one output element and retains its own accumulator while all K products are processed. B is stored transposed as Bᵀ. Each mathematical B column is a contiguous Bᵀ row in memory.
 
