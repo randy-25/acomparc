@@ -1,76 +1,112 @@
 # Eight-block inference simulation
 
-`test_allblocks.c` runs the TinyStories forward pass through blocks 0–7 and checks the result against the golden fixture. `Makefile.xreqr` builds the RV64 program and selects the backend.
+[The test program](test_allblocks.c) runs TinyStories blocks 0–7 and compares integer outputs against frozen reference values. Use Spike to check the program and count retired instructions. Use CV-Wally with Verilator to measure execution cycles.
 
-| Backend | Dense projections | Attention matrix multiplications | Requantization |
-| --- | --- | --- | --- |
+| Backend | Dense projections | Attention scores and context | Requantization |
+|---|---|---|---|
 | `scalar` | C | C | C |
-| `xtile-xreqr` | XTILE | XTILE | Register-based XREQUANT |
+| `xtile-xreqr` | XTile | XTile | Register-based XRequant |
 
-The accelerated attention path offloads both score calculation and the weighted sum of values. Softmax runs in C.
+Both backends run causal masking, softmax, residual additions and the GELU lookup in C. The [numerical specification](../../../docs/numerical_spec.md) defines all seven parts.
 
-The commands below use `MODE=profile PROFILE_CASES=1`, which runs **one input through all eight blocks**. `REPORT=signature` lets the simulators check the bare-metal program's result. Use `MODE=test` for all eight input fixtures and the per-block correctness checks.
+## 1. Setup
 
-## Setup
-
-Run from the model project root with `riscv64-unknown-elf-gcc` and Python 3 available. The test uses generated C parameters under `build/parameter_export/c` and golden data under `build/fixtures/full`. Pass `PARAMS_DIR` and `GOLDEN_DIR` to Make if the files are elsewhere.
+Run commands from the project root. Install the [RV64 toolchain](../../../README.md#risc-v-gnu-toolchain), [export parameters and fixtures](../../../docs/tflite_c_export.md) and prepare [modified Spike](../../../spike_custom/README.md). Only RTL simulation requires [integrated CV-Wally](../../../cvw_custom/README.md).
 
 ```bash
-cd "$HOME/Documents/ACompArc/model/project"
-export CVW_ROOT="$HOME/Documents/ACompArc/cvw"
 export SPIKE_XREQR="$HOME/Documents/ACompArc/spike-xreqr-install/bin/spike"
+test -x "$SPIKE_XREQR"
 ```
 
-`xtile-xreqr` requires a Spike build with both custom extensions. The Wally commands use the integrated `rv64gc` checkout with Verilator available.
+Use [Makefile.xreqr](Makefile.xreqr) and specify the backend explicitly. The default input directories are `build/parameter_export/c/` and `build/fixtures/full/`. Override them with absolute `PARAMS_DIR` and `GOLDEN_DIR` paths when necessary.
 
-## Spike
+| Setting | What the test does |
+|---|---|
+| `MODE=test` | Run eight complete chains and check 64 block boundaries, including INT32 sums, INT8 outputs, input preservation and buffer guards. |
+| `MODE=profile PROFILE_CASES=1` | Measure one input through all eight blocks and check the final output. |
+| `REPORT=signature` | Return a compact self-check result and, in profile mode, whole-chain counters. |
+| `REPORT=console` | Print diagnostics. Profiling also runs separate block and part passes for instruction counts. |
 
-The `run` target builds the ELF, runs it in Spike, and checks the output signature. Both commands below use the configured Spike binary. A compatible stock RV64 Spike also works for `scalar`.
+All builds use `lp64`. The base compiler target is `rv64imc_zicsr`. Signature reporting adds `zifencei`. Cache maintenance adds `zicbom` for accelerated RTL runs. The simulated CPU configuration is `rv64gc`.
 
-### Scalar C
+## 2. Check correctness on Spike
+
+Run both implementations with the same simulator. A compatible stock RV64 Spike also supports the scalar program.
 
 ```bash
-make -C tests/sw/full -f Makefile.xreqr \
-    BACKEND=scalar MODE=profile PROFILE_CASES=1 REPORT=signature \
-    XTILE_DMA_CACHE_SYNC=0 SPIKE="$SPIKE_XREQR" run
+(
+    set -e
+    for backend in scalar xtile-xreqr; do
+        make -C tests/sw/full -f Makefile.xreqr \
+            BACKEND="$backend" MODE=test REPORT=signature \
+            XTILE_DMA_CACHE_SYNC=0 SPIKE="$SPIKE_XREQR" run
+    done
+)
 ```
 
-### XTILE + register-based XREQUANT
+Look for `PASS: spike` for each backend. A signature self-check tests the program without printing the intermediate arrays.
+
+## 3. Profile on Spike
+
+### Whole-chain comparison
 
 ```bash
-make -C tests/sw/full -f Makefile.xreqr \
-    BACKEND=xtile-xreqr MODE=profile PROFILE_CASES=1 REPORT=signature \
-    XTILE_DMA_CACHE_SYNC=0 SPIKE="$SPIKE_XREQR" run
+(
+    set -e
+    for backend in scalar xtile-xreqr; do
+        make -C tests/sw/full -f Makefile.xreqr \
+            BACKEND="$backend" MODE=profile PROFILE_CASES=1 REPORT=signature \
+            XTILE_DMA_CACHE_SYNC=0 SPIKE="$SPIKE_XREQR" run
+    done
+)
 ```
 
-The XTILE Spike command disables software DMA cache maintenance. A passing run prints `PASS: spike` and a `PROFILE` line with the retired instructions for the eight-block chain.
+The [signature reader](read_signature.py) prints `PROFILE,backend,case,-1,chain,raw_minstret`. The block index −1 identifies the entire chain.
 
-## CV-Wally with Verilator
-
-The `riscv` target builds the ELF. The profiler then runs it on Wally with Verilator, verifies the output, and decodes the two counters from the same simulation. It uses the signature monitor to collect the counters without generating a compact trace.
-
-| Simulator | Output on success |
-| --- | --- |
-| CV-Wally + Verilator | `PASS`, `wally.log`, and the decoded `minstret` and `mcycle` values |
-
-Run the commands from the project root using the profiler in `tests/sw/full/`. It installs the Wally signature monitor if needed and prints the path to `wally.log` at startup. Use `tail -n 30 -F` with that path in another terminal to follow the simulation.
+### Block and part breakdown
 
 ```bash
+(
+    set -e -o pipefail
+    mkdir -p build/profile
+    for backend in scalar xtile-xreqr; do
+        make -C tests/sw/full -f Makefile.xreqr \
+            BACKEND="$backend" MODE=profile PROFILE_CASES=1 REPORT=console \
+            XTILE_DMA_CACHE_SYNC=0 SPIKE="$SPIKE_XREQR" run \
+            | tee "build/profile/$backend.log"
+    done
+)
+```
+
+Use `chain` for the independent whole-chain measurement and `forward` for one block. The seven part names are `ln1`, `qkv`, `attention`, `out_residual`, `ln2`, `mlp_gelu` and `mlp_out_boundary`. Each part record contains a raw `minstret` delta.
+
+The console build measures the chain, blocks and parts in separate passes. Their totals can differ because the calls and instrumentation differ. Only the chain has an `mcycle` interval. Use RTL for cycle analysis. The [instruction comparison](../../../results/instruction_comparison_benchmark/report.md) uses console measurements, so its counts differ slightly from the signature runs below.
+
+## 4. Measure cycles on CV-Wally
+
+Set these variables in the current shell after [applying the integration patch](../../../cvw_custom/README.md). The following commands use the one-input [Wally profiler](wally_xreqr_profile.py). It runs `wsim rv64gc` with Verilator and reads both counters from the same passing signature.
+
+```bash
+export CVW_ROOT="$HOME/Documents/ACompArc/cvw"
+export XTILE_RTL_DIR="$PWD/src/hw/xtile"
+export XREQUANT_REG_RTL_DIR="$PWD/src/hw/xrequant_reg"
 export WALLY_PROFILE=tests/sw/full/wally_xreqr_profile.py
 ```
 
+On first use, the profiler inserts a signature monitor into `testbench/testbench.sv` in the external checkout and saves `testbench.sv.original` in the run directory. It prints the path to `wally.log` at startup. Each run creates a separate `wally-counters-*` directory beside the ELF. This method avoids generating a large compact trace.
+
 ### Scalar C
+
+The profiler defaults to the accelerated ELF. The two substitutions below select the scalar ELF for this invocation only. The checks stop the command if the expected default path has changed.
 
 ```bash
 (
     set -e -o pipefail
     grep -Fq 'build/tests/full_xreqr/xtile-xreqr/profile1/signature/' "$WALLY_PROFILE"
     grep -Fq 'dma-cache-sync/test_allblocks.elf' "$WALLY_PROFILE"
-
     make -C tests/sw/full -f Makefile.xreqr \
         BACKEND=scalar MODE=profile PROFILE_CASES=1 REPORT=signature \
         XTILE_DMA_CACHE_SYNC=0 riscv
-
     sed \
         -e 's@build/tests/full_xreqr/xtile-xreqr/profile1/signature/@build/tests/full_xreqr/scalar/profile1/signature/@' \
         -e 's@dma-cache-sync/test_allblocks\.elf@test_allblocks.elf@' \
@@ -78,11 +114,9 @@ export WALLY_PROFILE=tests/sw/full/wally_xreqr_profile.py
 )
 ```
 
-This selects the scalar ELF for this invocation of the profiler.
+### XTile and register-based XRequant
 
-### XTILE + register-based XREQUANT
-
-Set `XTILE_DMA_CACHE_SYNC=1` for the cache-enabled Wally run. This enables the cache maintenance around XTILE DMA transfers.
+The DMA bypasses the CPU data cache. Enable [cache maintenance](../../../docs/xtile.md) for this run so the DMA sees current inputs and the CPU reads the completed outputs.
 
 ```bash
 make -C tests/sw/full -f Makefile.xreqr \
@@ -91,23 +125,16 @@ make -C tests/sw/full -f Makefile.xreqr \
     python3 "$WALLY_PROFILE" --cvw "$CVW_ROOT"
 ```
 
+For each backend, verify that the profiler prints `minstret`, `mcycle` and `PASS`. The profiler expects the default build directories under `build/tests/full_xreqr/`. It reads one whole-chain measurement per simulation.
+
 ## Recorded runs
 
-All three configurations passed the one-input, eight-block self-check on
-Spike and on CV-Wally `rv64gc` with Verilator 5.036. The XTILE runs on
-Wally used the data cache with DMA cache maintenance enabled. Spike used
-`XTILE_DMA_CACHE_SYNC=0`.
+All three configurations passed the one-input, eight-block self-check on Spike and CV-Wally `rv64gc` with Verilator 5.036. Both accelerated RTL runs included DMA cache maintenance. The middle row records an earlier implementation with scalar attention products. The current `xtile-xreqr` backend reproduces the last configuration.
 
-| Configuration | Spike `minstret` | Wally `minstret` | Wally `mcycle` | Wally CPI |
-| --- | ---: | ---: | ---: | ---: |
-| Scalar C | 461,088,136 | 461,088,136 | 478,415,233 | 1.038 |
-| XTILE + XREQUANT, scalar attention | 45,101,782 | 45,301,324 | 62,380,071 | 1.377 |
-| XTILE + XREQUANT, XTILE attention | 26,645,830 | 26,956,444 | 44,259,503 | 1.642 |
+| Configuration | Spike `minstret` | Wally `minstret` | Wally `mcycle` | Wally CPI | Same-clock speedup |
+|---|---:|---:|---:|---:|---:|
+| Scalar C | 461,088,136 | 461,088,136 | 478,415,233 | 1.038 | 1.00× |
+| XTile + XRequant, scalar attention products | 45,101,782 | 45,301,324 | 62,380,071 | 1.377 | 7.67× |
+| XTile + XRequant, XTile attention products | 26,645,830 | 26,956,444 | 44,259,503 | 1.642 | **10.81×** |
 
-Compared with the previous XTILE + XREQUANT run, offloading the attention
-matrix multiplications reduced retired instructions by **40.92% on Spike**
-and **40.50% on Wally**. Wally cycles fell by **29.05%**, a **1.41× speedup**
-over the previous XTILE + XREQUANT run and a **10.81× speedup** over scalar C
-at the same clock frequency.
-
-The Wally profiler decoded both counter deltas from each passing ELF's signature.
+CPI divides Wally cycles by Wally retired instructions. Same-clock speedup divides the scalar cycle count by the corresponding Wally cycle count. Moving the attention products to XTile reduced cycles by **29.05%** relative to the earlier accelerated run. The current measurements cover the whole chain and do not assign cycles to individual parts.

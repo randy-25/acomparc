@@ -201,7 +201,7 @@ The setup commands below apply the repository’s integration patches to the fol
 
 #### Clone and build Spike
 
-The scalar backend works with standard RV64 Spike or the modified build. For `xtile-xreqr`, build the modified Spike with both XTILE and register-based XREQUANT. The [existing Spike setup notes](spike_custom/README.md) describe the earlier custom simulator. Build prerequisites are in the [upstream Spike README](https://github.com/riscv-software-src/riscv-isa-sim#build-steps).
+The scalar backend works with standard RV64 Spike or the modified build. For `xtile-xreqr`, build the modified Spike with both XTILE and register-based XREQUANT. The [Spike guide](spike_custom/README.md) covers the current patch and eight-block self-check. Build prerequisites are in the [upstream Spike README](https://github.com/riscv-software-src/riscv-isa-sim#build-steps).
 
 Run the following from the project root for a fresh Spike checkout.
 
@@ -245,7 +245,7 @@ test -s "$PROJECT_ROOT/cvw_custom/xtile-xreqr.patch" &&
     git -C "$CVW_ROOT" apply "$PROJECT_ROOT/cvw_custom/xtile-xreqr.patch"
 ```
 
-The [full-block simulation guide](tests/sw/full/README.md) runs the integrated `rv64gc` configuration with Verilator.
+The [CV-Wally integration guide](cvw_custom/README.md) explains the RTL paths and DMA smoke test. The [full-block simulation guide](tests/sw/full/README.md) runs the integrated `rv64gc` configuration with Verilator.
 
 
 ## Existing model inputs
