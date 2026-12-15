@@ -2,7 +2,7 @@
 
 ### Name: Randy Revaldo Pratama / 阮金鴻 <br> Student ID: 115165425
 
-[Run and profile the model](tests/sw/full/README.md) · [Architecture design-space analysis](DESIGN.md) · [Presentation slides](PPTSlides/)
+[Final deliverables](DELIVERABLES.md) · [Run and profile the model](tests/sw/full/README.md) · [Architecture design-space analysis](DESIGN.md) · [Presentation slides](PPTSlides/)
 
 ## Description
 
