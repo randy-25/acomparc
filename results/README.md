@@ -1,5 +1,7 @@
 # Results
 
+[Four-way architecture comparison](../DESIGN.md) · [Reproduction commands](../experiments/design_space/README.md)
+
 ## Eight-block inference
 
 | Measurement | Results | Interpretation |

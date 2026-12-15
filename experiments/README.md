@@ -1,5 +1,7 @@
 # Experiments and implementation history
 
+[Architecture comparison](design_space/README.md) covers the scalar baseline, four-output software loop, XTile alone and XTile with XRequant.
+
 Use the [model run guide](../tests/sw/full/README.md) for installation, simulation and profiling. Use the [RTL verification guide](../src/hw/tb/README.md) for the current hardware tests. Earlier experiment instructions may refer to installers, source paths or instruction formats from that stage of development.
 
 ## Which instructions apply today?
