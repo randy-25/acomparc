@@ -136,6 +136,7 @@ project/
 │   └── python/                       # Archive and profiling-parser unit tests
 │
 ├── experiments/
+│   ├── README.md                     # Experiment index and build dependencies
 │   ├── component_tests/              # Individual-stage tests across all eight blocks
 │   ├── xrequant_reg/                 # Register-XREQUANT examples and experiments
 │   ├── block0/
@@ -153,7 +154,7 @@ project/
 │   ├── history/cycles/               # Preliminary cycle analysis
 │   ├── numerical_spec.md             # Equations, formats, and requantization rules
 │   ├── xrequant_register_v1.md        # Register-based XREQUANT instruction specification
-│   └── history/inference/            # Historical implementation guides and manifests
+│   └── history/inference/            # Implementation index and manifests
 │
 ├── results/
 │   ├── cycle_comparison_benchmark/   # Paired RTL counters and comparison tables
@@ -184,6 +185,8 @@ Use the [simulation and profiling guide](tests/sw/full/README.md) for installati
 | Verify the accelerator RTL | [XTile and XRequant testbenches](src/hw/tb/README.md) |
 | Measure performance on CV-Wally | [Whole chain](tests/sw/full/README.md#4-measure-cycles-on-cv-wally) · [Individual blocks and parts](tests/sw/full/README.md#5-profile-individual-blocks-and-parts) |
 | Change the model or generate text | [TFLite and C export](docs/tflite_c_export.md) · [Host text generation](tests/sw/full/README.md#host-text-generation) |
+
+See the [experiment index](experiments/README.md) for earlier designs, validation records and files used by the current build.
 
 ## AI Usage
 
