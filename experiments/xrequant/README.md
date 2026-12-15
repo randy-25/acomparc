@@ -1,12 +1,8 @@
-# XREQUANT: Buffer-Wide Integer Requantization Engine
+# Historical buffer-based XRequant
 
-## Overview and implementation status
+This Spike experiment converted a contiguous buffer with a blocking RUN instruction. Software supplied addresses, a count, scaling parameters and zero points. The current [register-based XRequant](../../docs/xrequant_register_v1.md) takes values from CPU registers and returns a scalar or packed result.
 
-XREQUANT converts a contiguous buffer of signed integer values using retained scaling parameters. Software supplies the conversion mode, element count, shift, source and destination addresses, multiplier, and zero points. A blocking RUN instruction loads, converts, and stores the configured elements.
-
-The five-instruction interface and all five conversion modes are implemented in the external modified Spike checkout. Directed, differential, configuration, exception, and memory-fault tests have passed as described below. All five existing requantization functions in the separate `experiments/integer_inference_xtile/` implementation use XREQUANT. The original scalar implementation in `experiments/integer_inference/` remains the software reference.
-
-Spike implements functional behavior, not CV-Wally cycle timing. CV-Wally RTL has not been implemented. A combined XTILE + XREQUANT source package has been prepared from the uploaded source snapshot at `experiments/spike/`. Verifying a fresh reproduction build remains pending.
+The tables below preserve the original instruction contract and measurements. See the [original experiment notes](https://github.com/randy-25/acomparc/blob/5384dfbfe8dcd918901c0c334d0efb76a28394f4/experiments/xrequant/README.md) for the historical build and packaging steps.
 
 ## Architecture
 
@@ -212,25 +208,9 @@ Earlier successful stores remain visible if a later element faults. There is no 
 
 XREQUANT overflow cause 25 is distinct from XTILE overflow cause 24. A successful RUN retires as one CPU instruction while performing multiple simulated memory accesses. Future hardware can require many cycles and memory transactions.
 
-## Software integration
-
-The accelerated implementation preserves the five existing function interfaces:
-
-| Existing function | Mode |
-|---|---:|
-| `requantize_shift_i64_to_i32` | 0 |
-| `requantize_i64_to_i8` | 1 |
-| `requantize_i32_to_i8` | 2 |
-| `requantize_i8_to_i32` | 3 |
-| `requantize_two_round_i32_to_i8` | 4 |
-
-In `experiments/integer_inference_xtile/src/`, `xrequant.h` supplies instruction wrappers and `requantization.c` configures and runs the engine. The RUN wrapper has a compiler `memory` clobber so accesses are ordered with the surrounding C code as required by the current single-threaded bare-metal use.
-
-The existing conversion boundaries, scale constants, bias handling, and block orchestration are preserved. Attention matrix computation remains scalar; its existing requantization calls now use XREQUANT. GELU arithmetic remains on the CPU, with its requantization calls accelerated. A complete GELU lookup-table replacement is not implemented.
-
 ## Verification results
 
-These results were reported from the working modified Spike installation. The current source snapshot was also inspected and packaged. A fresh build from the combined exported package has not yet been demonstrated. Memory-fault and RUN-exception suites below primarily exercise mode 2 and do not establish exhaustive fault coverage for every width and mode.
+The [original tests](tests/) exercised the buffer-based Spike implementation. Memory-fault and RUN-exception tests primarily covered mode 2.
 
 | Test path below `tests/` | Reported result |
 |---|---|
@@ -244,41 +224,6 @@ These results were reported from the working modified Spike installation. The cu
 | `i32_to_i8/test_xrequant_i32_to_i8_memory_faults.c` | 6 cases, 4 expected memory-access traps; output checks pass |
 
 Configuration validation covers all five supported modes, shift boundaries, rejected modes 5–7, zero count, reserved bits, and retained configuration after rejection. Arithmetic tests include negative values, saturation, wide products, rounding boundaries, guard checks, and retained setup reuse. Exception tests cover missing setup, invalid zero point, checked overflow, partial output, and recovery.
-
-### Rerun existing test binaries
-
-Run from the project repository root in Bash. Set `SPIKE_XTILE` to the full path of the installed simulator containing both engines. The existing variable name is retained for compatibility even though the executable now supports XREQUANT as well.
-
-The commands assume the corresponding ELF files have already been compiled. CFG validation runs first. Only the memory-fault suite uses `-m1` because its addresses assume a 1 MiB Spike RAM configuration.
-
-```bash
-(
-    set -e
-    : "${SPIKE_XTILE:?Set SPIKE_XTILE to the modified Spike executable}"
-
-    for xrequant_test in \
-        i32_to_i8/test_xrequant_cfg_validation \
-        i32_to_i8/test_xrequant_i32_to_i8 \
-        i32_to_i8/test_xrequant_i32_to_i8_differential \
-        i64_modes/test_xrequant_i64_modes \
-        i8_to_i32/test_xrequant_i8_to_i32 \
-        two_round/test_xrequant_two_round \
-        i32_to_i8/test_xrequant_i32_to_i8_exceptions \
-        i32_to_i8/test_xrequant_i32_to_i8_memory_faults
-    do
-        xrequant_options=(--isa=rv64imc_zicsr)
-        if [ "$xrequant_test" = \
-             i32_to_i8/test_xrequant_i32_to_i8_memory_faults ]; then
-            xrequant_options+=(-m1)
-        fi
-
-        "$SPIKE_XTILE" "${xrequant_options[@]}" \
-            "experiments/xrequant/build/${xrequant_test}.elf"
-        printf '\nPASS: %s completed.\n' "$xrequant_test"
-    done
-    printf 'PASS: XREQUANT regression completed.\n'
-)
-```
 
 ## Block-0 instruction-count results
 
@@ -313,24 +258,3 @@ After both engines, attention accounts for 63.40% and MLP expansion + GELU for 2
 Counts are reported without measurement-overhead correction. Counter sanity was `adjacent=1`, `eight_nops=9`; the raw full-block count exceeded the sum of raw stage deltas by nine in every reported case. This difference is not a measurement of all profiling overhead.
 
 These figures measure retired CPU instructions. They do not count the engine's internal memory transactions as separate CPU load/store instructions, and they do not establish CV-Wally cycle speedup, bandwidth requirements, or hardware cost.
-
-## Shared Spike source packaging
-
-The canonical location for the combined simulator package is `experiments/spike/`, alongside `experiments/xtile/` and `experiments/xrequant/`.
-
-| Shared-package item | Purpose |
-|---|---|
-| `../spike/README.md` | Combined source-export and clean-rebuild instructions |
-| `../spike/base_commit.txt` | Original Spike base commit |
-| `../spike/xtile_xrequant.patch` | One patch containing both engines and every new instruction header |
-| `../spike/modified/riscv/` | Copies of all modified and added Spike sources for both engines |
-
-Base Spike commit:
-
-```text
-76ced61f540a55d6d26a23e6dadd02f83ea634ca
-```
-
-The original external Spike working checkout remains the development source. Moving the in-project packaging folder does not move that external checkout or change the installed executable.
-
-The supplied combined patch includes all 15 source files, including all ten new instruction headers. Its application reproduces the uploaded source snapshot byte for byte against the original file subset reconstructed from the earlier XTILE patch. A fresh full checkout/build/test remains pending. Use the shared package's `refresh_package.py` after later source changes; renaming the earlier XTILE-only patch would not add XREQUANT, and ordinary `git diff` would omit untracked headers.

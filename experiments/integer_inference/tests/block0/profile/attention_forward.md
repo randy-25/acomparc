@@ -1195,4 +1195,4 @@ The two attention matrix-product helpers account for **82.08%** of this stage. T
 
 Instruction shares identify where instructions are executed. They do not establish load latency, multiplier latency, cache behavior, or CV-Wally cycle speedup. No accelerator or custom-instruction speedup is measured here. The eight fixture passes validate these supplied integer cases; they do not establish equality with the original mixed TFLite graph or unseen-data quality.
 
-[Back to results](Result.md) · [Counting method and validation](analysis_method.md)
+[Back to results](README.md) · [Counting method and validation](analysis_method.md)

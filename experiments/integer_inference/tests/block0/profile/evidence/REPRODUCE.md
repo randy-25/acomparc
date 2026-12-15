@@ -1,5 +1,7 @@
 # Reproducing the scoped replay
 
+This historical replay requires the original external archive and its compiled ELF. The [recorded instruction mix](stage_instruction_mix.csv) is available directly. Use the [Spike profiler](../../../../../../tests/sw/full/README.md#3-profile-on-spike) to measure the current build.
+
 The scripts are an analysis harness for the exact supplied ELF, not changes to the inference project. Use a separate temporary working directory.
 
 1. Create `analysis_work/` in that directory and copy `prepare_replay.py` and `replay.cpp` into it.

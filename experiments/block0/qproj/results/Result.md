@@ -4,7 +4,7 @@ Scalar INT8 q-projection baseline for TinyStories-3M / GPT-Neo on bare-metal RV6
 
 This experiment measures block-0 q-projection for one fixed input case. It does not measure the complete Transformer block or full model.
 
-## Latest verified run
+## Recorded baseline run
 
 | Item | Value |
 |---|---|
@@ -26,13 +26,11 @@ Saved evidence:
 - [Measured ELF](runs/b0-refresh-01/qproj_test.elf)
 - [Disassembly](runs/b0-refresh-01/qproj_test.dis)
 - [Source and input snapshots](runs/b0-refresh-01/snapshot/)
-- [Experiment implementation and instructions](../../experiments/block0_qproj/README.md)
+- [Experiment implementation and instructions](../README.md)
 
 
 
-The raw trace remains in
-`experiments/block0_qproj/build/runs/b0-refresh-01/qproj_trace.log`
-relative to the project root. Its hash is recorded in the run metadata.
+The original run recorded the raw trace hash in its metadata. The trace itself was a local build output. Use the linked disassembly and snapshots to inspect the recorded run.
 
 ## Workload and arithmetic
 

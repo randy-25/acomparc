@@ -2,7 +2,7 @@
 
 ## Scope and evidence
 
-These notes describe the files from the user's `latest.zip`: current C kernels, block-0 orchestration and parameters, profile driver, RISC-V ELF, matching disassembly, and fixtures. They do not describe an edited or rebuilt laptop repository.
+The replay used a frozen Block 0 executable, its matching disassembly, the profile driver, C kernels, parameters and fixtures. Rebuilding the current model can change the instruction sequence. See the [replay requirements](evidence/REPRODUCE.md).
 
 The dynamic measurements in `Result.md` are the user's supplied Spike `minstret` results for `rv64imc_zicsr`. The more detailed per-helper and per-PC breakdown was obtained locally by a **scoped RV64 instruction-semantic replay** of the supplied disassembly with memory initialized from the supplied ELF. This is an analysis harness, not Spike and not a cycle simulator.
 
@@ -92,7 +92,7 @@ The `evidence/` folder contains per-PC frequencies, helper counts, stage opcode 
 | `src/blocks/block0.c` | `10d92eb8b95bb68cae39496053a0de8cf4a5763602d8b1a11f080ab195fe388a` |
 | `params/block0_params.h` | `ebfae626d9242550128e5b33901530648dac456e22979a3d8ef6290faaa8058c` |
 
-[Back to results](Result.md)
+[Back to results](README.md)
 
 ## Appendix: Full-block wrapper
 

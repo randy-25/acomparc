@@ -1,5 +1,7 @@
 # XTILE: Configurable Matrix Tile Engine
 
+This document records the original Spike design. For the implemented buffers, DMA, controller and cache operations, see [XTile hardware and software](../../docs/xtile.md). The [verification guide](../../src/hw/tb/README.md#3-xtile-verification) covers the integrated design.
+
 ## Architecture
 
 ![Proposed tile-engine architecture](docs/diagrams/tile_engine_architecture.jpg)

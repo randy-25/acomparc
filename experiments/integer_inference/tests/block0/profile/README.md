@@ -1,5 +1,7 @@
 # Block 0 Profiling Results
 
+This experiment covers one scalar block. For the current comparison across all eight blocks, see the [instruction report](../../../../../results/instruction_comparison_benchmark/report.md).
+
 ## Measurement
 
 - ISA: `rv64imc_zicsr`

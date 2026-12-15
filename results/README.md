@@ -12,6 +12,7 @@
 
 ## Historical results
 
+- [XTile projection benchmark and DMA transfers](history/xtile_projection.md)
 - [Block 0 Q-projection baseline](../experiments/block0/qproj/results/Result.md)
 - [Previous instruction comparison](history/instruction_comparison_benchmark/report.md)
 - [Preliminary cycle estimates](../docs/history/cycles/comparison_scalar_custom.md)

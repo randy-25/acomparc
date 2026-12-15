@@ -1528,7 +1528,7 @@ Spike instruction counts therefore support instruction-reduction analysis. CV-Wa
 
 The main optimization target is the complete accumulation loop, including arithmetic and supporting instructions.
 
-[Back to block-0 profiling results](Result.md)
+[Back to block-0 profiling results](README.md)
 
 ## 7. Verification Update for the Supplied Latest ELF
 
@@ -1545,4 +1545,4 @@ The earlier analysis inferred clipping from the measured residual. A scoped sema
 | 6 | 0 | 2 | 0 | 2 |
 | 7 | 0 | 1 | 0 | 1 |
 
-This is validation by local instruction-semantic replay, not a new Spike or CV-Wally run. See [method and reproducibility](analysis_method.md) and [results](Result.md).
+This is validation by local instruction-semantic replay, not a new Spike or CV-Wally run. See [method and reproducibility](analysis_method.md) and [results](README.md).

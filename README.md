@@ -6,7 +6,7 @@
 
 ## Description
 
-This project runs integer inference for all eight transformer blocks of TinyStories-3M on bare-metal RISC-V. XTILE accelerates matrix accumulation and register-based XREQUANT accelerates fixed-point requantization. Modified Spike checks correctness and counts retired instructions. CV-Wally with Verilator measures cycles on the integrated RTL. For one 32-token input, the accelerated eight-block chain took **44,259,503 cycles**, a [10.81× speedup at the same clock frequency](#cycle-performance) over scalar C.
+This project runs integer inference for all eight transformer blocks of TinyStories-3M on bare-metal RISC-V. XTile accelerates matrix accumulation and register-based XRequant accelerates fixed-point requantization. Modified Spike checks correctness and counts retired instructions. CV-Wally with Verilator measures cycles on the integrated RTL. For one 32-token input, the accelerated eight-block chain took **44,259,503 cycles**, a [10.81× speedup at the same clock frequency](#cycle-performance) over scalar C.
 
 ## Work Environment
 
@@ -24,13 +24,13 @@ We ran the software and simulations on **Ubuntu 24.04**.
 | MLP hidden features | 512 |
 | Batch / sequence length | 1 / 32 |
 | Base compiler target / ABI | `rv64imc_zicsr` / `lp64` |
-| Custom instructions | XTILE and register-based XREQUANT on the accelerated backend |
+| Custom instructions | XTile and register-based XRequant on the accelerated backend |
 | Spike and scalar Wally signature builds | `rv64imc_zicsr_zifencei` |
 | Accelerated Wally signature build with DMA cache maintenance | `rv64imc_zicsr_zifencei_zicbom` |
 | CV-Wally RTL simulation | `rv64gc` with Verilator 5.036 |
 | SoC synthesis for PPA | `syn_sram_rv64gc_soc` (derived from `rv64gc`), top `wallypipelinedsocwrapper` |
 
-The [full inference build](tests/sw/full/Makefile.xreqr) uses the integer `lp64` ABI for Spike and Wally. Signature builds add `Zifencei`. The accelerated Wally run enables `Zicbom` for DMA cache maintenance (`XTILE_DMA_CACHE_SYNC=1`). The accelerated backend emits XTILE and XREQUANT instructions through inline assembly (`.insn`).
+The [full inference build](tests/sw/full/Makefile.xreqr) uses the integer `lp64` ABI for Spike and Wally. Signature builds add `Zifencei`. The accelerated Wally run enables `Zicbom` for DMA cache maintenance (`XTILE_DMA_CACHE_SYNC=1`). The accelerated backend emits XTile and XRequant instructions through inline assembly (`.insn`).
 
 We used CV-Wally’s `rv64gc` configuration because it supports the integer workload and provides instruction and data caches. Both scalar and accelerated RTL runs used this configuration. The [PPA comparison](phy_impl_report/README.md) covers both RV64GC-based SoCs, including their floating-point hardware.
 
@@ -54,7 +54,7 @@ The DMA loads the input and weight buffers and writes INT32 accumulators back to
 
 XRequant operates alongside the integer execution unit in Execute. It reads forwarded register operands, applies the configured fixed-point conversion and returns the result through the integer writeback path. Modes 2 and 4 also support packed conversion of two INT32 values into two INT8 results using a shared multiplier.
 
-Configuration and zero-point writes take effect in the Memory stage. Mode 0 bypasses multiplication and takes one Execute cycle. Modes 1–4 take two Execute cycles. During the first cycle, `XReqBusyE` holds the instruction while the unit registers the partial products. These counts exclude configuration instructions and unrelated pipeline stalls. See the [XRequant register interface](docs/xrequant_register_v1.md) and [two-stage multiplier implementation](experiments/xrequant_reg/mul2/README.md).
+Configuration and zero-point writes take effect in the Memory stage. Mode 0 bypasses multiplication and takes one Execute cycle. Modes 1–4 take two Execute cycles. During the first cycle, `XReqBusyE` holds the instruction while the unit registers the partial products. These counts exclude configuration instructions and unrelated pipeline stalls. See the [XRequant register interface](docs/xrequant_register_v1.md) and [two-stage multiplier implementation](experiments/xrequant_reg/mul2/README.md#cycle-boundary).
 
 ### Pipeline Execution and Memory Access
 
@@ -88,7 +88,7 @@ Across blocks 0–7, Part 6 accounts for **51.68%** of the accelerated cycles su
 
 [Cycle comparison by part and block](results/cycle_comparison_benchmark/report.md) · [Cycle analysis](docs/cycle_analysis.md)
 
-[Recorded runs and profiling commands](tests/sw/full/README.md#recorded-runs) · [Historical cycle estimates](docs/history/cycles/comparison_scalar_custom.md)
+[Recorded runs and profiling commands](tests/sw/full/README.md#recorded-runs) 
 
 ## Physical Implementation and PPA
 
@@ -114,9 +114,10 @@ project/
 │   ├── sw/                           # Bare-metal RV64IMC C code
 │   │   ├── blocks/                   # Block 0–7 orchestration
 │   │   ├── backends/scalar/           # Scalar projection and requantization
-│   │   ├── legacy/xrequant_dma/        # Original buffer-based XREQUANT software
+│   │   ├── legacy/xrequant_dma/        # Original buffer-based XRequant software
 │   │   └── *.c, *.h                  # Inference kernels, xtile.h, and xrequant_reg.h
-│   ├── hw/                           # XTILE and register-based XREQUANT RTL and tests
+│   ├── hw/                           # XTile and register-based XRequant RTL
+│   │   └── tb/                       # RTL verification guide and testbenches
 │   └── python/
 │       └── tinystories_integer/      # Integer reference and parameter-export library
 │
@@ -138,7 +139,7 @@ project/
 ├── experiments/
 │   ├── README.md                     # Experiment index and build dependencies
 │   ├── component_tests/              # Individual-stage tests across all eight blocks
-│   ├── xrequant_reg/                 # Register-XREQUANT examples and experiments
+│   ├── xrequant_reg/                 # Register-based XRequant experiments
 │   ├── block0/
 │   │   ├── qproj/                    # Historical Q-projection experiment and results
 │   │   └── notebooks/                # Original block-0 analysis
@@ -153,10 +154,11 @@ project/
 │   ├── instruction_analysis.md       # Scalar and accelerated assembly
 │   ├── history/cycles/               # Preliminary cycle analysis
 │   ├── numerical_spec.md             # Equations, formats, and requantization rules
-│   ├── xrequant_register_v1.md        # Register-based XREQUANT instruction specification
+│   ├── xrequant_register_v1.md        # Register-based XRequant instruction specification
 │   └── history/inference/            # Implementation index and manifests
 │
 ├── results/
+│   ├── history/                      # Earlier instruction and projection measurements
 │   ├── cycle_comparison_benchmark/   # Paired RTL counters and comparison tables
 │   ├── instruction_comparison_benchmark/  # Scalar/custom measurements and assembly
 │   └── validation/                   # Retained numerical validation reports
@@ -176,7 +178,7 @@ project/
 
 ## Running the project
 
-Use the [simulation and profiling guide](tests/sw/full/README.md) for installation, model preparation and all benchmark commands. The scalar backend runs the model in C. The accelerated backend uses XTile and register-based XRequant.
+Use the [simulation and profiling guide](tests/sw/full/README.md) for installation, model preparation and model benchmark commands. The scalar backend runs the model in C. The accelerated backend uses XTile and register-based XRequant.
 
 | Goal | Instructions |
 |---|---|

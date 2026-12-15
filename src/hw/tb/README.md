@@ -173,7 +173,11 @@ The standalone tests used Verilator 5.032 with waveform recording disabled.
 
 The [recorded eight-block runs](../../../tests/sw/full/README.md#recorded-runs) used Verilator 5.036. Their whole-chain cycle counts come from separate model simulations.
 
-### Earlier testbenches
+## 7. Earlier testbenches and measurements
+
+The [projection benchmark](../../../results/history/xtile_projection.md) compares scalar execution, packed transfers and input reuse. Its timing covers one matrix multiplication. For the eight-block speedup, see the [whole-chain measurements](../../../tests/sw/full/README.md#recorded-runs).
+
+### Compatibility with current RTL
 
 Use the commands above for the current design. The following older scripts remain in the tree for reference.
 
@@ -184,3 +188,29 @@ Use the commands above for the current design. The following older scripts remai
 | `xtile_packed_c_tests/run_integration.sh` | For K = 9 it expects an initial 8-element A transfer. The current controller reads the full 9-element row for reuse. |
 | `xrequant_reg/run_rtl_all.sh` | It references a missing `semiunused/` source directory and an older top module. |
 | `xrequant_reg/run_comb_execute_test.sh` and `xrequant_reg/run_mode_latency_test.sh` | They target the earlier combinational execution path. Use `run_mul2_test.sh` for the current timing. |
+
+The [Vivado project script](xtile/vivado/create_xtile_vivado.tcl) selects the older `tb_xtile_top` by default. The missing zero-point ports also affect that setup. For a waveform of the current integrated engine, use the environment in Section 2 and run the following command. The script prints the FST path after simulation.
+
+```bash
+TRACE=1 bash src/hw/tb/xtile_a_reuse_tests/run_a_reuse.sh
+```
+
+### Test sources and original notes
+
+The first column opens the local test directory. The second opens the original instructions at commit `5384dfb`. Some notes describe older hardware revisions or local installations. Sections 2–6 above identify the tests used for the current results.
+
+| Test directory | Archived documentation |
+|---|---|
+| [Packing and reuse measurements](xtile/) | [Original notes](https://github.com/randy-25/acomparc/blob/5384dfbfe8dcd918901c0c334d0efb76a28394f4/src/hw/tb/xtile/README_XTILE_PACKED_INPUT_CHECKPOINT.md) |
+| [Vivado waveform groups](xtile/vivado/) | [Original notes](https://github.com/randy-25/acomparc/blob/5384dfbfe8dcd918901c0c334d0efb76a28394f4/src/hw/tb/xtile/vivado/README.md) |
+| [A-strip reuse and command counts](xtile_a_reuse_tests/) | [Original notes](https://github.com/randy-25/acomparc/blob/5384dfbfe8dcd918901c0c334d0efb76a28394f4/src/hw/tb/xtile_a_reuse_tests/README.md) |
+| [Packed output transfers](xtile_packed_c_tests/) | [Original notes](https://github.com/randy-25/acomparc/blob/5384dfbfe8dcd918901c0c334d0efb76a28394f4/src/hw/tb/xtile_packed_c_tests/README.md) |
+| [Packed input transfers](xtile_packed_read_tests/) | [Original notes](https://github.com/randy-25/acomparc/blob/5384dfbfe8dcd918901c0c334d0efb76a28394f4/src/hw/tb/xtile_packed_read_tests/README.md) |
+| [32 × 128 projection](xtile_qproj_benchmark/) | [Original notes](https://github.com/randy-25/acomparc/blob/5384dfbfe8dcd918901c0c334d0efb76a28394f4/src/hw/tb/xtile_qproj_benchmark/README.md) |
+| [8 × 8 CPU test](xtile_run_cpu_8x8/) | [Original notes](https://github.com/randy-25/acomparc/blob/5384dfbfe8dcd918901c0c334d0efb76a28394f4/src/hw/tb/xtile_run_cpu_8x8/README.md) |
+| [1 × 1 CPU test](xtile_run_cpu_smoke/) | [Original notes](https://github.com/randy-25/acomparc/blob/5384dfbfe8dcd918901c0c334d0efb76a28394f4/src/hw/tb/xtile_run_cpu_smoke/README.md) |
+| [Scalar comparison at K = 8](xtile_scalar_benchmark/) | [Original notes](https://github.com/randy-25/acomparc/blob/5384dfbfe8dcd918901c0c334d0efb76a28394f4/src/hw/tb/xtile_scalar_benchmark/README.md) |
+| [Scalar comparison at K = 20](xtile_scalar_benchmark_k20/) | [Original notes](https://github.com/randy-25/acomparc/blob/5384dfbfe8dcd918901c0c334d0efb76a28394f4/src/hw/tb/xtile_scalar_benchmark_k20/README.md) |
+| [A and BT address writes](xtile_set_ab_cpu_test/) | [Original notes](https://github.com/randy-25/acomparc/blob/5384dfbfe8dcd918901c0c334d0efb76a28394f4/src/hw/tb/xtile_set_ab_cpu_test/README.md) |
+| [Configuration and pointer writes](xtile_setup_cpu_tests/) | [Original notes](https://github.com/randy-25/acomparc/blob/5384dfbfe8dcd918901c0c334d0efb76a28394f4/src/hw/tb/xtile_setup_cpu_tests/README.md) |
+| [Zero points and overflow](xtile_zero_point_tests/) | [Original notes](https://github.com/randy-25/acomparc/blob/5384dfbfe8dcd918901c0c334d0efb76a28394f4/src/hw/tb/xtile_zero_point_tests/README.md) |
