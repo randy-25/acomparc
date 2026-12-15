@@ -1,15 +1,8 @@
 # Export TinyStories parameters and C test fixtures
 
-Run the commands from the project root in the [project Python environment](../README.md#python-dependencies). To reproduce the benchmark, start with the committed TFLite files. You can skip FP32 conversion.
+For the verified workload, follow [Prepare the model](../tests/sw/full/README.md#1-prepare-the-model) in the simulation and profiling guide. Use this page to inspect the generated files or export a different model. Run the commands below from the project root in the [Python environment](../tests/sw/full/README.md#python-dependencies).
 
-## 1. Export the verified model
-
-```bash
-python scripts/export_c_parameters.py
-python scripts/export_full_fixtures.py
-```
-
-Run the fixture exporter after the parameter export succeeds. Both commands protect existing outputs. Choose a new `--out-dir` or use `--overwrite` when intentionally regenerating files.
+## 1. Verified inputs and outputs
 
 | Input | What it supplies |
 |---|---|

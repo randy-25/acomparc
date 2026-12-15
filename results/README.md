@@ -1,12 +1,17 @@
 # Results
 
-## Historical block-0 Q-projection baseline
+## Eight-block inference
 
-[Measurements and analysis](../experiments/block0/qproj/results/Result.md)
+| Measurement | Results | Interpretation |
+|---|---|---|
+| Spike retired instructions | [Instruction comparison](instruction_comparison_benchmark/report.md) | [Assembly analysis](../docs/instruction_analysis.md) |
+| CV-Wally cycles and CPI | [Part and block comparison](cycle_comparison_benchmark/report.md) | [Cycle analysis](../docs/cycle_analysis.md) |
+| Whole-chain performance | [Recorded runs](../tests/sw/full/README.md#recorded-runs) | [Project summary](../README.md#cycle-performance) |
+| Integer validation | [Validation records](validation/) | [Numerical specification](../docs/numerical_spec.md) |
+| SoC synthesis | [Physical implementation and PPA](../phy_impl_report/README.md) | [Timing and power limitations](../phy_impl_report/README.md#7-run-limitations-and-follow-up) |
 
-`experiments/block0/qproj/results/` retains the scalar RV64IMC Q-projection measurements,
-profiles, and supporting evidence. Its `runs/` directory preserves
-the imported baseline and the executed refresh run.
+## Historical results
 
-These historical measurements are separate from the eight-block
-implementation under `inference/`.
+- [Block 0 Q-projection baseline](../experiments/block0/qproj/results/Result.md)
+- [Previous instruction comparison](history/instruction_comparison_benchmark/report.md)
+- [Preliminary cycle estimates](../docs/history/cycles/comparison_scalar_custom.md)

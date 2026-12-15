@@ -36,6 +36,13 @@ PARAMS_DIR ?= $(EXPERIMENT_DIR)/build/parameter_export/c
 GOLDEN_DIR ?= $(EXPERIMENT_DIR)/build/fixtures/full
 MODE_DIR := $(if $(filter profile,$(MODE)),profile$(PROFILE_CASES),test)
 BUILD_DIR ?= $(EXPERIMENT_DIR)/build/tests/full_xreqr/$(BACKEND)/$(MODE_DIR)$(if $(filter signature,$(REPORT)),/signature)$(if $(filter 1,$(XTILE_DMA_CACHE_SYNC)),/dma-cache-sync)
+ifeq ($(PART_PROFILE),1)
+ifneq ($(MODE)/$(REPORT)/$(PROFILE_CASES),profile/signature/1)
+$(error PART_PROFILE=1 requires MODE=profile REPORT=signature PROFILE_CASES=1)
+endif
+BUILD_DIR := $(BUILD_DIR)/parts
+CPPFLAGS += -DPART_PROFILE=1
+endif
 RISCV_PREFIX ?= riscv64-unknown-elf-
 SPIKE ?= $(if $(and $(filter 1,$(XREQR_FLAG)),$(SPIKE_XREQR)),$(SPIKE_XREQR),spike)
 ISA ?= rv64imc_zicsr$(if $(filter signature,$(REPORT)),_zifencei)$(if $(filter 1,$(XTILE_DMA_CACHE_SYNC)),_zicbom)

@@ -196,7 +196,7 @@ static int check_block_chain(unsigned int c,uint64_t *counts)
 }
 #endif
 
-#if PROFILE_ONLY && !BUILD_SIGNATURE
+#if PROFILE_ONLY && (!BUILD_SIGNATURE || PART_PROFILE)
 typedef void (*Ln1)(const int8_t *,int8_t *,LayerNormI8Workspace *);
 typedef void (*Qkv)(const int8_t *,int8_t *,int8_t *,int8_t *,int32_t *);
 typedef void (*Attention)(const int8_t *,const int8_t *,const int8_t *,int8_t *,int32_t *,int32_t *);
@@ -210,16 +210,47 @@ typedef struct {Ln1 ln1;Qkv qkv;Attention attention;OutResidual out_residual;Ln2
     block##n##_out_residual_forward,block##n##_ln2_forward,block##n##_mlp_gelu_forward, \
     block##n##_mlp_out_residual_forward,block##n##_output_boundary_forward}
 static const Stages stages[] = {STAGES(0),STAGES(1),STAGES(2),STAGES(3),STAGES(4),STAGES(5),STAGES(6),STAGES(7)};
+#if PART_PROFILE
+typedef void (*Expand)(const int8_t *, int8_t *, int32_t *);
+static const Expand expand[8] = {
+    block0_mlp_expand_forward, block1_mlp_expand_forward,
+    block2_mlp_expand_forward, block3_mlp_expand_forward,
+    block4_mlp_expand_forward, block5_mlp_expand_forward,
+    block6_mlp_expand_forward, block7_mlp_expand_forward
+};
+static const Mlp gelu[8] = {
+    block0_gelu_forward, block1_gelu_forward, block2_gelu_forward, block3_gelu_forward,
+    block4_gelu_forward, block5_gelu_forward, block6_gelu_forward, block7_gelu_forward
+};
+
+// Slots 0..6 are Parts 1..7, 7 and 8 are nested inside Part 6, 9 spans the block.
+#define MEASURE(index, ...) do { \
+    const uint64_t start_cy_##index = read_mcycle(); \
+    const uint64_t start_ir_##index = read_minstret(); \
+    __VA_ARGS__; \
+    const uint64_t end_ir_##index = read_minstret(); \
+    const uint64_t end_cy_##index = read_mcycle(); \
+    counts[b * 10 + index][0] = end_ir_##index - start_ir_##index; \
+    counts[b * 10 + index][1] = end_cy_##index - start_cy_##index; \
+} while (0)
+
+static int check_stage_chain(unsigned int c, volatile uint64_t counts[][2])
+#else
 static const char *const stage_names[] = {"ln1","qkv","attention","out_residual","ln2","mlp_gelu","mlp_out_boundary"};
 #define MEASURE(index,...) do { const uint64_t before=read_minstret(); \
     __VA_ARGS__; const uint64_t after=read_minstret(); counts[b][index]=after-before; } while(0)
 
 static int check_stage_chain(unsigned int c,uint64_t counts[8][7])
+#endif
 {
     const int8_t *current=input.data;
     for (unsigned int b=0;b<TINYSTORIES_BLOCK_COUNT;++b) {
         const Stages *p=&stages[b];
         int8_t *next=(b&1u)?output.data:scratch.data;
+#if PART_PROFILE
+        const uint64_t block_cycles = read_mcycle();
+        const uint64_t block_inst = read_minstret();
+#endif
         MEASURE(0,p->ln1(current,workspace.activation,&workspace.ln));
         MEASURE(1,p->qkv(workspace.activation,workspace.query,workspace.key,workspace.value,workspace.ln.feature_i32));
         MEASURE(2,p->attention(workspace.query,workspace.key,workspace.value,workspace.attention_output,
@@ -227,10 +258,22 @@ static int check_stage_chain(unsigned int c,uint64_t counts[8][7])
         MEASURE(3,p->out_residual(workspace.attention_output,current,workspace.score_workspace,
                                  workspace.projection_output,workspace.ln.feature_i32));
         MEASURE(4,p->ln2(workspace.score_workspace,workspace.activation,&workspace.ln));
+#if PART_PROFILE
+        MEASURE(5,
+            MEASURE(7, expand[b](workspace.activation, workspace.mlp.t89, workspace.mlp.product_i32));
+            MEASURE(8, gelu[b](workspace.mlp.t89, workspace.mlp_output, &workspace.mlp)));
+#else
         MEASURE(5,p->mlp(workspace.activation,workspace.mlp_output,&workspace.mlp));
+#endif
         MEASURE(6,p->mlp_out(workspace.mlp_output,workspace.score_workspace,workspace.score_workspace,
                              workspace.projection_output,workspace.ln.feature_i32);
                   p->boundary(workspace.score_workspace,next));
+#if PART_PROFILE
+        const uint64_t end_inst = read_minstret();
+        const uint64_t end_cycles = read_mcycle();
+        counts[b * 10 + 9][0] = end_inst - block_inst;
+        counts[b * 10 + 9][1] = end_cycles - block_cycles;
+#endif
         if(check_i8(c,b,"stage chain",next) || check_i32(c,b,"stage chain") || check_guards(c)) return 1;
         current=next;
     }
@@ -240,7 +283,12 @@ static int check_stage_chain(unsigned int c,uint64_t counts[8][7])
 
 int main(void)
 {
-#if PROFILE_ONLY
+#if PART_PROFILE
+    if (check_counter()) return 1;
+    reset_buffers(0);
+    if (check_stage_chain(0, full_chain_counters)) return 1;
+    return check_final(0);
+#elif PROFILE_ONLY
     if(check_counter()) {printf("FAIL: counter sanity\n");return 1;}
 #if !BUILD_SIGNATURE
     printf("PROFILE_HEADER,backend,case,block,region,raw_minstret\n");

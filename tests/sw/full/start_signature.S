@@ -59,16 +59,24 @@ halt:
     .dword 0
     .globl begin_signature, end_signature, full_chain_counters, selfcheck_record
 begin_signature:
+#if PART_PROFILE
+    .dword 0x5041525453563031
+    .dword BUILD_XREQR
+#else
     .dword 0x5852455146554c4c
 #if PROFILE_ONLY
     .dword PROFILE_CASE_COUNT
 #else
     .dword 0
 #endif
+#endif
 signature_status:
     .dword 0
 full_chain_counters:
-#if PROFILE_ONLY
+#if PART_PROFILE
+    // Eight blocks, ten intervals each, two RV64 counters per interval.
+    .zero 8 * 10 * 16
+#elif PROFILE_ONLY
     .zero PROFILE_CASE_COUNT * 16
 #endif
     .dword 0x584652454e442121

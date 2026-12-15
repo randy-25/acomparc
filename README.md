@@ -2,7 +2,7 @@
 
 ### Name: Randy Revaldo Pratama / 阮金鴻 <br> Student ID: 115165425
 
-[Presentation slides](PPTSlides/)
+[Run and profile the model](tests/sw/full/README.md) · [Presentation slides](PPTSlides/)
 
 ## Description
 
@@ -66,7 +66,7 @@ XTile bypasses the CPU data cache. Before RUN, the cached CV-Wally build cleans 
 
 For one input across blocks 0–7, Spike’s `REPORT=console` run retired **461,087,565 instructions** with scalar C and **26,644,987** with `xtile-xreqr`, a **94.22% reduction**. Both runs passed the chain, block and stage output checks.
 
-Part 6 (MLP expansion and GELU) accounted for 15,537,984 instructions, or **58.31%** of the summed accelerated stage counts. Attention followed at 17.77%. These percentages describe retired instructions. The cycle measurements below cover the full chain.
+Part 6 (MLP expansion and GELU) accounted for 15,537,984 instructions, or **58.31%** of the summed accelerated stage counts. Attention followed at 17.77%. These percentages describe retired instructions. The RTL profile below measures cycles for the full chain and for each part in separate passes.
 
 [Spike measurements by block and stage](results/instruction_comparison_benchmark/report.md) · [Assembly and instruction analysis](docs/instruction_analysis.md)
 
@@ -81,6 +81,12 @@ All three configurations passed the same one-input, eight-block self-check on CV
 | XTile + XRequant, XTile attention products | 26,956,444 | 44,259,503 | 1.642 | **10.81×** |
 
 Moving the attention score and context matrix products to XTile reduced cycles by **29.05%** compared with the first accelerated build. Softmax still runs in C. Both accelerated builds include DMA cache maintenance.
+
+### Cycle distribution by part
+
+Across blocks 0–7, Part 6 accounts for **51.68%** of the accelerated cycles summed over Parts 1–7. XTile and XRequant speed up MLP expansion by 29.25×. GELU improves by 1.49× and takes **18,032,371 cycles (40.74%)**, the largest remaining cost for this input. Attention follows at 16.92%.
+
+[Cycle comparison by part and block](results/cycle_comparison_benchmark/report.md) · [Cycle analysis](docs/cycle_analysis.md)
 
 [Recorded runs and profiling commands](tests/sw/full/README.md#recorded-runs) · [Historical cycle estimates](docs/history/cycles/comparison_scalar_custom.md)
 
@@ -142,6 +148,7 @@ project/
 ├── docs/
 │   ├── diagrams/                     # Architecture figures and Draw.io source
 │   ├── xtile.md                      # XTile instruction interface and RTL
+│   ├── cycle_analysis.md             # CV-Wally cycle breakdown and GELU analysis
 │   ├── instruction_analysis.md       # Scalar and accelerated assembly
 │   ├── history/cycles/               # Preliminary cycle analysis
 │   ├── numerical_spec.md             # Equations, formats, and requantization rules
@@ -149,6 +156,7 @@ project/
 │   └── history/inference/            # Historical implementation guides and manifests
 │
 ├── results/
+│   ├── cycle_comparison_benchmark/   # Paired RTL counters and comparison tables
 │   ├── instruction_comparison_benchmark/  # Scalar/custom measurements and assembly
 │   └── validation/                   # Retained numerical validation reports
 │
@@ -165,212 +173,16 @@ project/
 └── README.md                         # Project overview and execution instructions
 ```
 
-## Prerequisites
-
-Run the commands below from the repository root. For Spike inference, use the committed TFLite blocks and runtime. A separate CV-Wally checkout is only required for RTL simulation.
-
-### Python dependencies
-
-In your Python environment, install the project dependencies.
-
-```bash
-python -m pip install -r requirements.txt
-```
-
-Exporting C parameters requires NumPy and the LiteRT schema. Host diagnostics also use PyTorch and Transformers. Quantizing a new FP32 checkpoint requires `torchao` and `litert-torch`. See the [verified export report](models/tinystories_3m_blocks_w8a8/verified/export_report.json) for the original package versions.
-
-### Bare-metal requirements
-
-#### RISC-V GNU toolchain
-
-Install the [RISC-V GNU toolchain](https://github.com/riscv-collab/riscv-gnu-toolchain) with Newlib, `lp64` support, a compatible `libgcc` and the ISA extensions listed above. Check that the bare-metal tools are on your path.
-
-```bash
-riscv64-unknown-elf-gcc --version
-riscv64-unknown-elf-objdump --version
-```
-
-#### Simulator sources and versions
-
-The setup commands below apply the repository’s integration patches to the following simulator revisions.
-
-| Dependency | Source | Recorded base commit | Integration patch |
-| --- | --- | --- | --- |
-| Spike | [riscv-software-src/riscv-isa-sim](https://github.com/riscv-software-src/riscv-isa-sim) | `76ced61f540a55d6d26a23e6dadd02f83ea634ca` | `spike_custom/xtile-xreqr.patch` |
-| CV-Wally | [randy-25/cvw](https://github.com/randy-25/cvw) | `ff84ec10824bcbb904838efac415975eed717e66` | `cvw_custom/xtile-xreqr.patch` |
-
-#### Clone and build Spike
-
-The scalar backend works with standard RV64 Spike or the modified build. For `xtile-xreqr`, build the modified Spike with both XTILE and register-based XREQUANT. The [Spike guide](spike_custom/README.md) covers the current patch and eight-block self-check. Build prerequisites are in the [upstream Spike README](https://github.com/riscv-software-src/riscv-isa-sim#build-steps).
-
-Run the following from the project root for a fresh Spike checkout.
-
-```bash
-PROJECT_ROOT="$PWD"
-SPIKE_SRC="$HOME/Documents/ACompArc/riscv-isa-sim-xtile"
-SPIKE_PREFIX="$HOME/Documents/ACompArc/spike-xreqr-install"
-SPIKE_BASE_COMMIT="76ced61f540a55d6d26a23e6dadd02f83ea634ca"
-
-test -s "$PROJECT_ROOT/spike_custom/xtile-xreqr.patch" &&
-    git clone https://github.com/riscv-software-src/riscv-isa-sim.git "$SPIKE_SRC" &&
-    git -C "$SPIKE_SRC" checkout --detach "$SPIKE_BASE_COMMIT" &&
-    git -C "$SPIKE_SRC" submodule update --init --recursive &&
-    git -C "$SPIKE_SRC" apply "$PROJECT_ROOT/spike_custom/xtile-xreqr.patch" &&
-    mkdir -p "$SPIKE_SRC/build-xreqr" &&
-    (cd "$SPIKE_SRC/build-xreqr" &&
-        ../configure --prefix="$SPIKE_PREFIX" &&
-        make -j"$(nproc)" &&
-        make install)
-```
-
-Point the inference runner at the built executable.
-
-```bash
-export SPIKE_XREQR="$HOME/Documents/ACompArc/spike-xreqr-install/bin/spike"
-```
-
-#### Clone and set up CV-Wally for RTL simulation only
-
-Clone the tested fork and check out the recorded commit before initializing its submodules. For tool installation, see the [upstream CV-Wally README](https://github.com/openhwfoundation/cvw#toolchain-installation-and-configuration).
-
-```bash
-PROJECT_ROOT="$PWD"
-export CVW_ROOT="$HOME/Documents/ACompArc/cvw"
-CVW_BASE_COMMIT="ff84ec10824bcbb904838efac415975eed717e66"
-
-test -s "$PROJECT_ROOT/cvw_custom/xtile-xreqr.patch" &&
-    git clone https://github.com/randy-25/cvw.git "$CVW_ROOT" &&
-    git -C "$CVW_ROOT" checkout --detach "$CVW_BASE_COMMIT" &&
-    git -C "$CVW_ROOT" submodule update --init --recursive &&
-    git -C "$CVW_ROOT" apply "$PROJECT_ROOT/cvw_custom/xtile-xreqr.patch"
-```
-
-The [CV-Wally integration guide](cvw_custom/README.md) explains the RTL paths and DMA smoke test. The [full-block simulation guide](tests/sw/full/README.md) runs the integrated `rv64gc` configuration with Verilator.
-
-
-## Existing model inputs
-
-To reproduce the reported benchmarks, use the [verified TFLite blocks](models/tinystories_3m_blocks_w8a8/verified/) already in the repository. The C exporter reads one file per transformer block and loads the matching numerical profile automatically.
-
-| Input | Location | Used by |
-|---|---|---|
-| Eight W8A8 TFLite blocks | `models/tinystories_3m_blocks_w8a8/verified/block0_w8a8.tflite` through `block7_w8a8.tflite` | C parameter export |
-| Saved validation inputs | `models/tinystories_3m_blocks_w8a8/verified/validation_inputs.npz` | Host validation |
-| Local FP32 checkpoint and tokenizer | `models/tinystories_3m_fp32/` | Optional quantization, host validation and text generation |
-
-## Export integer parameters
-
-```bash
-python scripts/export_c_parameters.py
-```
-
-The default export creates the following files.
-
-```text
-build/parameter_export/parameters.json
-build/parameter_export/parameters.npz
-build/parameter_export/c/integer_parameter_types.h
-build/parameter_export/c/block0_params.h
-build/parameter_export/c/block0_params.c
-...
-build/parameter_export/c/block7_params.h
-build/parameter_export/c/block7_params.c
-```
-
-The export includes weights, biases where present, zero points, requantization multipliers and shifts, LayerNorm constants, softmax/GELU lookup tables, residual conversions, and block-boundary conversions.
-
-Existing outputs require `--overwrite` or another `--out-dir`.
-
-## Generate full-chain C fixtures
-
-Generate the eight test inputs and their expected INT8 and INT32 outputs at every block boundary.
-
-```bash
-python scripts/export_full_fixtures.py
-```
-
-The script writes the fixtures to `build/fixtures/full/`.
-
-## Run full-block simulation
-
-The [full-block simulation guide](tests/sw/full/README.md) covers Spike and CV-Wally/Verilator for both `scalar` and `xtile-xreqr`. Use `tests/sw/full/Makefile.xreqr` for these backends. They share the same block parameters and numerical policy. The accelerated backend uses XTILE for dense projections and the two attention matrix multiplications, and register-based XREQUANT for supported conversions. Softmax runs in C.
-
-Use `MODE=test` for eight complete inference chains and 64 block checks against the INT8 and INT32 golden data, with output and guard validation. Use `MODE=profile PROFILE_CASES=1 REPORT=signature` to measure one input through all eight blocks. Build outputs are organized by backend, mode, and report format under `build/tests/full_xreqr/`.
-
-To run the scalar self-check on Spike, use the following command after exporting the parameters and fixtures.
-
-```bash
-make -C tests/sw/full -f Makefile.xreqr BACKEND=scalar MODE=test REPORT=signature SPIKE="${SPIKE_XREQR:-spike}" run
-```
-
-To profile the accelerated backend on the modified Spike build, use the executable selected during setup.
-
-```bash
-make -C tests/sw/full -f Makefile.xreqr BACKEND=xtile-xreqr MODE=profile PROFILE_CASES=1 REPORT=signature XTILE_DMA_CACHE_SYNC=0 SPIKE="$SPIKE_XREQR" run
-```
-
-## Retired-instruction profiling
-
-Spike prints a `PROFILE` record for the eight-block chain in signature mode. The `-1` block identifier denotes the full chain.
-
-```text
-PROFILE,backend,case,-1,chain,raw_minstret
-```
-
-For per-block and per-stage counts in Spike, use `REPORT=console`. A `forward` record measures one block. Use the `chain` record for the whole-chain comparison.
-
-## Export new W8A8 TFLite blocks
-
-Skip this section to reproduce the reported results. Keep `verified/` unchanged so the original benchmark remains reproducible.
-
-### Use an existing set of TFLite blocks
-
-Place the eight files named `block0_w8a8.tflite` through `block7_w8a8.tflite` in `models/tinystories_3m_blocks_w8a8/candidate/`. The exporter accepts one block per file. A single end-to-end TFLite model is unsupported.
-
-If the files match the verified model hashes, the default profile works from any directory.
-
-```bash
-python scripts/export_c_parameters.py --models-dir models/tinystories_3m_blocks_w8a8/candidate --out-dir build/candidate_parameters
-```
-
-For changed weights or a fresh quantization, supply a matching, validated numerical profile. For example, place it alongside the candidate blocks as `profile.json` and run this command instead.
-
-```bash
-python scripts/export_c_parameters.py --models-dir models/tinystories_3m_blocks_w8a8/candidate --profile models/tinystories_3m_blocks_w8a8/candidate/profile.json --out-dir build/candidate_parameters
-```
-
-The exporter checks the block hashes and graph layout. A changed model also needs matching test vectors before running the C self-check. The supplied fixtures belong to the verified model. See the [model export guide](docs/tflite_c_export.md) for compatibility checks.
-
-### Export W8A8 blocks from FP32
-
-The quantization script reads a local FP32 checkpoint and tokenizer. It captures FP32 block inputs for calibration and writes eight TFLite blocks, `validation_inputs.npz` and `export_report.json`. The default command reads `models/tinystories_3m_fp32/` and creates a new timestamped directory under `models/tinystories_3m_blocks_w8a8/`.
-
-```bash
-python scripts/export_tflite.py
-```
-
-To use another compatible TinyStories-3M checkpoint, put its configuration, weights and tokenizer in `models/candidate_fp32/`. Choose a new output directory that does not already exist.
-
-```bash
-python scripts/export_tflite.py --fp32-dir models/candidate_fp32 --out-dir models/tinystories_3m_blocks_w8a8/candidate
-```
-
-The script expects eight GPT-Neo blocks, 128 hidden features, 16 heads and an MLP width of 512. It records the original TinyStories-3M model ID and revision even when you change the input directory. For a different checkpoint, record its actual provenance and validate the new blocks and numerical profile before exporting C parameters.
-
-## Host text generation
-
-```bash
-python scripts/generate_text.py \
-    --params build/parameter_export \
-    --prompt 'Once upon a time, a small fox' \
-    --max-new-tokens 20 \
-    --context-mode prefix \
-    --out build/fox_generation.json
-```
-
-This is a Python host workflow using FP32 embedding and final-head computations around the selected transformer-block path.
-
-Use `--help` on each script for its available options.
+## Running the project
+
+Use the [simulation and profiling guide](tests/sw/full/README.md) for installation, model preparation and all benchmark commands. The scalar backend runs the model in C. The accelerated backend uses XTile and register-based XRequant.
+
+| Goal | Instructions |
+|---|---|
+| Set up the tools and verified model | [Installation](tests/sw/full/README.md#first-time-installation) · [Prepare the model](tests/sw/full/README.md#1-prepare-the-model) |
+| Verify outputs and count instructions | [Spike self-check](tests/sw/full/README.md#2-check-correctness-on-spike) · [Instruction profiling](tests/sw/full/README.md#3-profile-on-spike) |
+| Measure performance on CV-Wally | [Whole chain](tests/sw/full/README.md#4-measure-cycles-on-cv-wally) · [Individual blocks and parts](tests/sw/full/README.md#5-profile-individual-blocks-and-parts) |
+| Change the model or generate text | [TFLite and C export](docs/tflite_c_export.md) · [Host text generation](tests/sw/full/README.md#host-text-generation) |
 
 ## AI Usage
 

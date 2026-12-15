@@ -44,42 +44,6 @@ Paths in this table are relative to the external CV-Wally checkout. The [integra
 
 The accelerator modules stay in this repository under [src/hw/xtile](../src/hw/xtile/) and [src/hw/xrequant_reg](../src/hw/xrequant_reg/). The patched build reads both directories directly.
 
-## 3. Prepare a checkout
+## 3. Running CV-Wally
 
-Use the [CV-Wally toolchain setup](https://github.com/openhwfoundation/cvw#toolchain-installation-and-configuration) and the tested Verilator version 5.036. Run from the project root. Skip the clone and patch steps if this checkout already contains the integration.
-
-```bash
-export CVW_ROOT="$HOME/Documents/ACompArc/cvw"
-(
-    set -e
-    patch="$PWD/cvw_custom/xtile-xreqr.patch"
-    git clone https://github.com/randy-25/cvw.git "$CVW_ROOT"
-    git -C "$CVW_ROOT" checkout --detach ff84ec10824bcbb904838efac415975eed717e66
-    git -C "$CVW_ROOT" submodule update --init --recursive
-    git -C "$CVW_ROOT" apply --check "$patch"
-    git -C "$CVW_ROOT" apply "$patch"
-)
-```
-
-Set the paths below from the project root in the shell that launches Verilator. Explicit paths also work when the project is outside the default `model/project` directory next to `cvw`.
-
-```bash
-export CVW_ROOT="$HOME/Documents/ACompArc/cvw"
-export XTILE_RTL_DIR="$PWD/src/hw/xtile"
-export XREQUANT_REG_RTL_DIR="$PWD/src/hw/xrequant_reg"
-test -f "$XTILE_RTL_DIR/xtile_top.sv"
-test -f "$XREQUANT_REG_RTL_DIR/xrequant_reg_execute.sv"
-git -C "$CVW_ROOT" diff --stat
-```
-
-## 4. Check the DMA path
-
-After [exporting the C data](../docs/tflite_c_export.md), run the small [cache test](../tests/sw/full/test_xtile_cache.c) before a long simulation.
-
-```bash
-make -C tests/sw/full -f Makefile.xreqr \
-    BACKEND=xtile-xreqr MODE=test REPORT=signature \
-    XTILE_DMA_CACHE_SYNC=1 CVW_ROOT="$CVW_ROOT" rtl-cache-smoke
-```
-
-The Make target checks the Wally success message for `test_xtile_cache.elf`. This test exercises the XTile memory path. Use [full-block simulation](../tests/sw/full/README.md) to exercise both extensions and compare against scalar C.
+The [simulation and profiling guide](../tests/sw/full/README.md) includes [checkout and patch instructions](../tests/sw/full/README.md#install-cv-wally), the [DMA check](../tests/sw/full/README.md#optional-dma-check), [whole-chain timing](../tests/sw/full/README.md#4-measure-cycles-on-cv-wally) and [per-part profiling](../tests/sw/full/README.md#5-profile-individual-blocks-and-parts).

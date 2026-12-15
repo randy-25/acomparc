@@ -178,3 +178,5 @@ The [CV-Wally signature runs](../tests/sw/full/README.md) measured one input thr
 The measured whole-chain speedup is **10.81× at the same clock frequency**. A single XTILE instruction can occupy many cycles, while a sequence of integer operations can retire quickly.
 
 *ChatGPT assisted with the assembly interpretation and instruction-count calculations.*
+
+The [CV-Wally cycle analysis](cycle_analysis.md) separates expansion from GELU and compares their instruction and cycle shares.

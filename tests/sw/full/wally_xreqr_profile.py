@@ -48,7 +48,7 @@ def install_monitor(testbench, output):
     testbench.write_text(source.replace(ANCHOR, f"{ANCHOR}\n\n{MONITOR}", 1))
 
 
-def read_words(log_path, success_line):
+def read_words(log_path, success_line, word_count=6):
     records = []
     passed = False
     with log_path.open() as log:
@@ -59,7 +59,7 @@ def read_words(log_path, success_line):
                 records.append(line)
     if not passed:
         raise ValueError("Wally did not report a passing self-check")
-    if len(records) != 8 or records[0] != BEGIN or records[-1] != END:
+    if len(records) != word_count + 2 or records[0] != BEGIN or records[-1] != END:
         raise ValueError("Wally did not emit one complete one-input profile signature")
     if any(not line.startswith(WORD) for line in records[1:-1]):
         raise ValueError("Unexpected markers inside the Wally profile signature")
