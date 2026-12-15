@@ -13,7 +13,7 @@ python3 "$test_dir/generate_mul2_vectors.py" --output "$build_dir/mul2_vectors.h
 "$verilator_cmd" --lint-only -Wall --top-module xrequant_reg_execute "$rtl_dir"/*.sv
 for top in tb_xrequant_reg_mul_split tb_xrequant_reg_execute_mul2 tb_xrequant_reg_execute_mul2_vectors; do
     obj="$build_dir/obj_$top"
-    "$verilator_cmd" --binary --timing --output-split 0 -Wall -Wno-TIMESCALEMOD \
+    "$verilator_cmd" --binary --timing --output-split 0 -Wall -Wno-TIMESCALEMOD -Wno-BLKSEQ \
         -CFLAGS '-std=c++20' -j "${JOBS:-2}" --top-module "$top" --Mdir "$obj" \
         "$rtl_dir"/*.sv "$test_dir/$top.sv" > "$build_dir/$top.build.log" 2>&1 || {
             cat "$build_dir/$top.build.log"; exit 1;

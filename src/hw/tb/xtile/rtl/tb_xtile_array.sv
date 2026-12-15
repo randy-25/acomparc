@@ -18,6 +18,9 @@ module tb_xtile_array;
     logic signed [8:0] matrix_bt [0:SIZE-1][0:SIZE-1];
     logic signed [31:0] expected [0:SIZE-1][0:SIZE-1];
 
+    logic o_overflow;
+    always @(posedge clk)
+        if (rst_n && o_overflow) $fatal(1, "Unexpected array overflow");
     xtile_array dut (.*);
 
     always #5 clk = ~clk;

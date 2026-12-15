@@ -13,6 +13,7 @@ module tb_single_pe;
     logic signed [8:0] a_out, b_out;
     logic signed [31:0] c_out;
 
+    logic overflow_out;
     single_pe dut (.*);
 
     always #5 clk = ~clk;
@@ -25,14 +26,14 @@ module tb_single_pe;
         input logic clear,
         input logic signed [31:0] expected_c
     );
-        @(posedge clk);
+        @(negedge clk);
         a_in = a;
         b_in = b;
         a_valid_in = a_valid;
         b_valid_in = b_valid;
         clear_acc = clear;
 
-        // @(posedge clk);
+        @(posedge clk);
         #1; // Sample after the registers update.
 
         if (a_valid_out !== a_valid || (a_valid && a_out !== a))
@@ -41,6 +42,7 @@ module tb_single_pe;
         if (b_valid_out !== b_valid || (b_valid && b_out !== b))
             $fatal(1, "B forwarding failed at %0t", $time);
 
+        if (overflow_out) $fatal(1, "Unexpected PE overflow");
         if (c_out !== expected_c)
             $fatal(1, "At %0t: c_out = %0d, expected %0d",
                    $time, c_out, expected_c);
@@ -50,19 +52,17 @@ module tb_single_pe;
         repeat (2) @(negedge clk);
         rst_n = 1'b1;
 
-        //   A       B       A valid B valid Clear  Expected C
-        step( 9'sd7, -9'sd3, 1'b1,   1'b1,   1'b0,  32'sd0);
-        step(-9'sd5,  9'sd6, 1'b1,   1'b1,   1'b0,  32'sd0);
-        step( 9'sd9,  9'sd4, 1'b1,   1'b0,   1'b0, -32'sd0);
-        step( 9'sd8, -9'sd2, 1'b0,   1'b1,   1'b0, -32'sd21);
-        step( 9'sd0,  9'sd0, 1'b0,   1'b0,   1'b0, -32'sd51);
-        step( 9'sd0,  9'sd0, 1'b0,   1'b0,   1'b0, -32'sd51);
-        step( 9'sd0,  9'sd0, 1'b0,   1'b0,   1'b0, -32'sd51);
-        step( 9'sd1,  9'sd2, 1'b1,   1'b1,   1'b0, -32'sd51);
-        step( 9'sd0,  9'sd0, 1'b0,   1'b0,   1'b0, -32'sd51);
-        step( 9'sd0,  9'sd0, 1'b0,   1'b0,   1'b0, -32'sd51);
-        step( 9'sd0,  9'sd0, 1'b0,   1'b0,   1'b0, -32'sd49);
-        step( 9'sd0,  9'sd0, 1'b0,   1'b0,   1'b1,  32'sd0);
+        // Drive on falling edges. The third rising edge accumulates the first pair.
+        step( 7, -3, 1, 1, 0,   0);
+        step(-5,  6, 1, 1, 0,   0);
+        step( 9,  4, 1, 0, 0, -21);
+        step( 8, -2, 0, 1, 0, -51);
+        step( 0,  0, 0, 0, 0, -51);
+        step( 0,  0, 0, 0, 0, -51);
+        step( 1,  2, 1, 1, 0, -51);
+        step( 0,  0, 0, 0, 0, -51);
+        step( 0,  0, 0, 0, 0, -49);
+        step( 0,  0, 0, 0, 1,   0);
 
         $display("PASS: single_pe");
         $finish;

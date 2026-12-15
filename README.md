@@ -181,6 +181,7 @@ Use the [simulation and profiling guide](tests/sw/full/README.md) for installati
 |---|---|
 | Set up the tools and verified model | [Installation](tests/sw/full/README.md#first-time-installation) · [Prepare the model](tests/sw/full/README.md#1-prepare-the-model) |
 | Verify outputs and count instructions | [Spike self-check](tests/sw/full/README.md#2-check-correctness-on-spike) · [Instruction profiling](tests/sw/full/README.md#3-profile-on-spike) |
+| Verify the accelerator RTL | [XTile and XRequant testbenches](src/hw/tb/README.md) |
 | Measure performance on CV-Wally | [Whole chain](tests/sw/full/README.md#4-measure-cycles-on-cv-wally) · [Individual blocks and parts](tests/sw/full/README.md#5-profile-individual-blocks-and-parts) |
 | Change the model or generate text | [TFLite and C export](docs/tflite_c_export.md) · [Host text generation](tests/sw/full/README.md#host-text-generation) |
 
