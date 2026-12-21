@@ -39,7 +39,7 @@ Mode 4 applies a second rounding operation with ties away from zero. For a posit
 $$
 R_{\mathrm{away}}(v,s)=\begin{cases}
 v & s=0 \\
-\operatorname{sgn}(v)\left\lfloor\dfrac{|v|+2^{s-1}}{2^s}\right\rfloor & s>0
+\mathrm{sgn}(v)\left\lfloor\dfrac{|v|+2^{s-1}}{2^s}\right\rfloor & s>0
 \end{cases}
 $$
 
