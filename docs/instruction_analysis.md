@@ -13,7 +13,7 @@ The [profiler](../tests/sw/full/test_allblocks.c) reads `minstret` around the co
 | 3 | Attention | 23,437,008 | 4,735,129 | 79.7964% | 17.77% |
 | 4 | Output projection and first residual | 35,132,301 | 969,227 | 97.2412% | 3.64% |
 | 5 | Second LayerNorm | 2,117,329 | 1,888,043 | 10.8290% | 7.09% |
-| 6 | MLP expansion and GELU | 159,391,281 | **15,537,984** | 90.2517% | **58.31%** |
+| 6 | MLP expansion and GELU | 159,391,281 | 15,537,984 | 90.2517% | 58.31% |
 | 7 | MLP output, second residual and INT8 boundary | 136,156,197 | 1,084,168 | 99.2037% | 4.07% |
 | | **Sum of stage intervals** | **461,087,633** | **26,645,055** | **94.2213%** | **100%** |
 
