@@ -6,16 +6,16 @@ For one input through TinyStories-3M blocks 0–7, scalar C retired **461,087,56
 
 The [profiler](../tests/sw/full/test_allblocks.c) reads `minstret` around the complete chain, each block and each stage in separate passes. Both `REPORT=console` runs passed the chain, block and stage output checks. The counts below include measurement overhead. Adjacent counter reads differed by one instruction in both logs.
 
-| Part | Stage | Scalar C | XTILE + XREQUANT | Share of accelerated stages |
-|---|---|---:|---:|---:|
-| 1 | First LayerNorm | 2,117,309 | 1,888,028 | 7.09% |
-| 2 | Q, K and V projections | 102,736,208 | 542,476 | 2.04% |
-| 3 | Attention | 23,437,008 | 4,735,129 | 17.77% |
-| 4 | Output projection and first residual | 35,132,301 | 969,227 | 3.64% |
-| 5 | Second LayerNorm | 2,117,329 | 1,888,043 | 7.09% |
-| 6 | MLP expansion and GELU | 159,391,281 | **15,537,984** | **58.31%** |
-| 7 | MLP output, second residual and INT8 boundary | 136,156,197 | 1,084,168 | 4.07% |
-| | Sum of stage intervals | 461,087,633 | 26,645,055 | 100% |
+| Part | Stage | Scalar C | XTILE + XREQUANT | % Reduction | Share of accelerated stages |
+|---|---|---:|---:|---:|---:|
+| 1 | First LayerNorm | 2,117,309 | 1,888,028 | 10.8289% | 7.09% |
+| 2 | Q, K and V projections | 102,736,208 | 542,476 | 99.4720% | 2.04% |
+| 3 | Attention | 23,437,008 | 4,735,129 | 79.7964% | 17.77% |
+| 4 | Output projection and first residual | 35,132,301 | 969,227 | 97.2412% | 3.64% |
+| 5 | Second LayerNorm | 2,117,329 | 1,888,043 | 10.8290% | 7.09% |
+| 6 | MLP expansion and GELU | 159,391,281 | **15,537,984** | 90.2517% | **58.31%** |
+| 7 | MLP output, second residual and INT8 boundary | 136,156,197 | 1,084,168 | 99.2037% | 4.07% |
+| | **Sum of stage intervals** | **461,087,633** | **26,645,055** | **94.2213%** | **100%** |
 
 Each stage row sums eight block intervals. The accelerated stage sum exceeds the directly measured chain by 68 instructions because the passes use different call and measurement boundaries. The stage shares use 26,645,055 as their denominator. The overall reduction uses the directly measured chain.
 

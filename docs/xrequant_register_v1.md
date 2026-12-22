@@ -114,15 +114,10 @@ The [full-inference test](../tests/sw/full/test_allblocks.c) converts `{-9, 300,
 
 void convert_three(const int32_t input[3], int8_t output[3])
 {
-    uint64_t cfg;
-    if (!xreqr_pack_cfg(2, 2, &cfg)) {
-        __builtin_trap();
-    }
-    xreqr_cfg(cfg);                 // 0x12
-    xreqr_set_zp(0, 1);
+    xreqr_cfg(0x12);       // Mode 2, shift 2
+    xreqr_set_zp(0, 1);    // Zin = 0, Zout = 1
 
-    const uint64_t pair = (uint32_t)input[0] |
-                          ((uint64_t)(uint32_t)input[1] << 32);
+    const uint64_t pair = (uint32_t)input[0] | ((uint64_t)(uint32_t)input[1] << 32);
     const uint64_t result = xreqr_p2(pair, 3);
     output[0] = (int8_t)(uint8_t)result;
     output[1] = (int8_t)(uint8_t)(result >> 8);
