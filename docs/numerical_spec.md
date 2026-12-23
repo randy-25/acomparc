@@ -61,6 +61,8 @@ The runtime shift rounds to nearest with ties toward positive infinity. For exam
 
 The [scalar routines](../src/sw/backends/scalar/requantization.c) and [register routines](../src/sw/requantization.c) implement the same conversions. Modes 2 and 4 process pairs when possible. XTile computes matrix products. C handles bias, reductions, lookups and residual additions. See [XTile](xtile.md) and [XRequant](xrequant_register_v1.md) for the hardware interfaces.
 
+The tables below show the accelerated implementation in execution order. CPU denotes ordinary integer instructions. XTile performs the centered matrix products, and XRequant performs the indicated conversions. The exporter supplies the multipliers, zero points and lookup tables. Each table uses local names for intermediate values. $\mathrm{isqrt}(x)$ returns $\lfloor\sqrt{x}\rfloor$.
+
 ## Part 1. LayerNorm 1
 
 ```math
@@ -77,6 +79,19 @@ Each token has its own mean and variance over 128 features. The learned gain and
 ### Integer implementation
 
 Let the input scale be $2^{-F}$ with zero point 0. For a single token, omit $t$. The integer row sum $m$ represents the mean at scale $2^{-(F+7)}$ because $D=2^7$. Multiplying each code by 128 before subtraction avoids rounding the mean.
+
+| Operation | Integer equation | Execution |
+|---|---|---|
+| Row sum | $m=\sum_k q_{X,k}$ | CPU |
+| Center each feature | $\delta_k=128q_{X,k}-m$ | CPU |
+| Square in INT64 | $p_k=\delta_k^2$ | CPU |
+| Round each square | $u_k=\rho_{F+7}(p_k)$ | XRequant mode 0 |
+| Accumulate variance | $v_q=\sum_k u_k$ | CPU |
+| Inverse standard deviation | $I=\mathrm{isqrt}(\lfloor 2^{F+46}/(v_q+\epsilon_q)\rfloor)$ | CPU |
+| Multiply in INT64 | $w_k=\delta_k I$ | CPU |
+| Normalize to scale $2^{-16}$ | $n_k=\rho_{F+7}(w_k)$ | XRequant mode 0 |
+| Apply gain and offset | $a_k=n_k q_{\gamma_1,k}+2^{16}q_{\beta_1,k}$ | CPU |
+| Convert to INT8 | $q_{L_1,k}=\mathrm{sat}_8(\rho_{47}(a_k M_{L_1})+z_{L_1})$ | XRequant mode 1 |
 
 ```math
 m=\sum_k q_{X,k},\qquad \delta_k=Dq_{X,k}-m
@@ -125,6 +140,13 @@ Each projection uses its own 128 × 128 matrix. These three projections have no 
 
 For each projection $B\in\{Q,K,V\}$, [the projection kernel](../src/sw/projection.c) computes the centered dot product in INT32. Weight zero points are zero. The accumulator scale is $s_{L_1}s_{W_B}$.
 
+| Operation | Integer equation | Execution |
+|---|---|---|
+| Center activations | $c_{L_1,tk}=q_{L_1,tk}-z_{L_1}$ | XTile |
+| Accumulate in INT32 | $A_{B,to}=\sum_{k=0}^{127}c_{L_1,tk}q_{W_B,ok}$ | XTile |
+| Convert to INT8 | $q_{B,to}=\mathrm{sat}_8(\rho_{39}(A_{B,to}M_B)+z_B)$ | XRequant mode 2 |
+| Select head $h$ | $q_{B_h,t\ell}=q_B[t,8h+\ell]$ | CPU indexing |
+
 ```math
 A_{B,to}=\sum_{k=0}^{127} c_{L_1,tk}\,q_{W_B,ok}
 ```
@@ -149,6 +171,23 @@ C=\mathrm{concat}(C_0,\ldots,C_{15})
 ```
 
 Each head maps 32 × 8 queries and keys to 32 × 32 scores. The score scale in this model is $s_Qs_K$. There is no extra division by $\sqrt{8}$ in this computation. Row $t$ may attend only to keys $0$ through $t$.
+
+### Integer implementation
+
+The table follows one head. For $j>t$, set $E_{tj}=0$ without evaluating the distance or the lookup. For allowed keys, skip interpolation and set $E_{tj}=0$ when $u\ge 16\cdot 2^{16}$. The CPU gathers Q and K by head and transposes each head of V for the second XTile product.
+
+| Operation | Integer equation | Execution |
+|---|---|---|
+| Compute INT32 scores | $A_{tj}=\sum_{\ell=0}^{7}c_{Q,t\ell}c_{K,j\ell}$ | XTile |
+| Distance from the allowed maximum | $\Delta_{tj}=\max_{0\le i\le t} A_{ti}-A_{tj}$ | CPU |
+| Scale the distance | $u=\rho_{24}(\Delta_{tj}M_s)$ | CPU |
+| Split the lookup coordinate | $i=\lfloor u/256\rfloor,\quad f=u-256i$ | CPU |
+| Interpolate the exponential | $E_{tj}=L_i+\rho_8((L_{i+1}-L_i)f)$ | CPU |
+| Sum the row in INT64 | $Z_t=\sum_{j=0}^{t}E_{tj}$ | CPU |
+| Quantize probabilities | $q_{P,tj}=\lfloor(2^{16}E_{tj}+\lfloor Z_t/2\rfloor)/Z_t\rfloor$ | CPU |
+| Accumulate context in INT64 | $A_{C,t\ell}=\sum_{j=0}^{31}q_{P,tj}c_{V,j\ell}$ | XTile |
+| Place each head in INT32 storage | $A_C[t,8h+\ell]=A_{C,t\ell}$ | CPU |
+| Convert context to INT8 | $q_C=\mathrm{sat}_8(\rho_{46}(A_CM_C)+z_C)$ | XRequant mode 2 |
 
 ### Scores and causal mask
 
@@ -209,6 +248,14 @@ The output projection mixes the 16 heads using a 128 × 128 matrix. The skip con
 
 ### Integer implementation
 
+| Operation | Integer equation | Execution |
+|---|---|---|
+| Project the context | $p_{to}=\sum_{k=0}^{127}c_{C,tk}q_{W_O,ok}$ | XTile |
+| Add bias | $A_{O,to}=p_{to}+q_{b_O,o}$ | CPU |
+| Convert to INT8 | $q_O=\mathrm{sat}_8(\rho_{39}(A_OM_O)+z_O)$ | XRequant mode 2 |
+| Align the projection to $2^{-16}$ | $d_O=\rho_{22}((q_O-z_O)M_{O,R})$ | XRequant mode 3 |
+| Align the skip and store the INT32 sum | $q_R=2^{16-F}q_X+d_O$ | CPU |
+
 XTile computes the dot product, then C adds the INT32 bias once per output feature. The bias has the accumulator scale $s_Cs_{W_O}$.
 
 ```math
@@ -247,6 +294,19 @@ LayerNorm 2 has independent gain and offset parameters. Its input is the INT32 r
 
 The feature sum now represents the mean at scale $2^{-23}$. Mode 0 converts squared differences from scale $2^{-46}$ to $2^{-23}$. Summing the 128 terms gives the variance code at scale $2^{-30}$.
 
+| Operation | Integer equation | Execution |
+|---|---|---|
+| Row sum | $m=\sum_k q_{R,k}$ | CPU |
+| Center each feature | $\delta_k=128q_{R,k}-m$ | CPU |
+| Square in INT64 | $p_k=\delta_k^2$ | CPU |
+| Round each square | $u_k=\rho_{23}(p_k)$ | XRequant mode 0 |
+| Accumulate variance | $v_q=\sum_k u_k$ | CPU |
+| Inverse standard deviation | $I=\mathrm{isqrt}(\lfloor 2^{62}/(v_q+10737)\rfloor)$ | CPU |
+| Multiply in INT64 | $w_k=\delta_k I$ | CPU |
+| Normalize to scale $2^{-16}$ | $n_k=\rho_{23}(w_k)$ | XRequant mode 0 |
+| Apply gain and offset | $a_k=n_k q_{\gamma_2,k}+2^{16}q_{\beta_2,k}$ | CPU |
+| Convert to INT8 | $q_{L_2,k}=\mathrm{sat}_8(\rho_{47}(a_k M_{L_2})+z_{L_2})$ | XRequant mode 1 |
+
 ```math
 \delta_k=128q_{R,k}-\sum_i q_{R,i},\qquad
 v_q=\sum_k\rho_{23}(\delta_k^2)
@@ -276,6 +336,28 @@ U=L_2W_1^\top+b_1,\qquad G=\mathrm{GELU}(U)
 
 The first MLP matrix has shape 512 × 128. It expands each token to 512 features. GELU operates independently on all 16,384 entries. The subscripts 1 and 2 on MLP weights identify the expansion and output layers. Every token uses the same matrix within a layer.
 
+### Integer implementation
+
+The constants $c_{1/2}$, $c_{\alpha}$ and $c_{\lambda}$ are the centered integer codes for $0.5$, $\alpha=0.044715$ and $\lambda=\sqrt{2/\pi}$. A numeric subscript such as $q_{94}$ identifies the tensor in the exported graph. T92 and T94 both read T89. The last two rows describe one mode 4 conversion.
+
+| Operation | Integer equation | Execution |
+|---|---|---|
+| Expansion dot product | $p_{to}=\sum_{k=0}^{127}c_{L_2,tk}q_{W_1,ok}$ | XTile |
+| Add bias | $A_{U,to}=p_{to}+q_{b_1,o}$ | CPU |
+| T89 · Expansion | $q_U=\mathrm{sat}_8(\rho_{39}(A_UM_U)+z_U)$ | XRequant mode 2 |
+| T92 · Half input | $q_H=\mathrm{sat}_8(\rho_{38}(c_U c_{1/2} M_H)+z_H)$ | CPU product → XRequant mode 2 |
+| T94 · Cube | $q_{94}=\mathrm{sat}_8(\rho_{45}(c_U^3 M_{94})+z_{94})$ | CPU cube → XRequant mode 2 |
+| T96 · Weighted cube | $q_J=\mathrm{sat}_8(\rho_{38}(c_{94}c_{\alpha}M_J)+z_J)$ | CPU product → XRequant mode 2 |
+| Align both branches in INT64 | $w=c_UM_{U,S}+c_JM_{J,S}$ | CPU |
+| T97 · Round the sum | $q_S=\mathrm{sat}_8(\rho_{31}(w)+z_S)$ | XRequant mode 1 with multiplier 1 |
+| T99 · Tanh argument | $q_T=\mathrm{sat}_8(\rho_{38}(c_S c_{\lambda}M_T)+z_T)$ | CPU product → XRequant mode 2 |
+| T101 · Tanh lookup | $q_{101}=L_{q_T+128}$ | CPU |
+| T102 · Add one at scale $2^{-24}$ | $q_{102}=q_{101}+2^{24}$ | CPU |
+| T103 · Convert the factor | $q_B=\mathrm{sat}_8(\rho_{47}(q_{102}M_B)+z_B)$ | XRequant mode 2 |
+| Multiply the centered branches | $p=c_H c_B$ | CPU |
+| T104 · First rounding | $a=\rho_{31}(pM_{31})$ | XRequant mode 4 |
+| T104 · Second rounding and clamp | $q_G=\mathrm{sat}_8(\mathrm{away}(a/2^r)+z_G)$ | Same mode 4 instruction |
+
 ### Expansion
 
 ```math
@@ -287,20 +369,7 @@ Mode 2 produces the INT8 expansion tensor. Both GELU branches start from this ro
 
 ### GELU intermediates
 
-The [GELU kernels](../src/sw/gelu.c) use the exported integer coefficients for one half, the cubic coefficient and the tanh argument coefficient. The real-valued expressions below identify each branch. Every INT8 row has its own scale and zero point. Tensor IDs correspond to the verified block graph.
-
-| Tensor | Meaning | Integer operation | Conversion |
-|---|---|---|---|
-| T89 | Expansion U | Dot product plus bias | Mode 2, shift 39 → INT8 |
-| T92 | Half input H | Center T89 and multiply by the centered half coefficient | Mode 2, shift 38 → INT8 |
-| T94 | Cube | Cube the centered T89 code in INT32 | Mode 2, shift 45 → INT8 |
-| T96 | Weighted cube J | Center T94 and multiply by the centered cubic coefficient | Mode 2, shift 38 → INT8 |
-| T97 | Sum U + J | Align both centered branches and add in INT64 | Mode 1, multiplier 1, shift 31 → INT8 |
-| T99 | Tanh argument | Center T97 and multiply by the argument coefficient | Mode 2, shift 38 → INT8 |
-| T101 | Tanh | Index the 256-entry table with the T99 code plus 128 | INT32 at `2^-24` |
-| T102 | One plus tanh | Add 16,777,216 exactly | INT32 at `2^-24` |
-| T103 | Factor B | Rescale T102 | Mode 2, shift 47 → INT8 |
-| T104 | GELU output G | Multiply centered T92 and T103 codes | Mode 4 → INT8 |
+The [GELU kernels](../src/sw/gelu.c) use the exported integer coefficients for one half, the cubic coefficient and the tanh argument coefficient. Each INT8 intermediate has its own scale and zero point.
 
 **Round the branch sum once.** For T97, let $S$ denote the sum. The two multipliers approximate $2^{31}s_U/s_S$ and $2^{31}s_J/s_S$. The separate products stay wide until after addition.
 
@@ -332,6 +401,15 @@ B_2=GW_2^\top+b_2,\qquad Y=R+B_2
 The second MLP matrix has shape 128 × 512. It returns the feature width to 128 so the output can be added to the residual saved in Part 4.
 
 ### Integer implementation
+
+| Operation | Integer equation | Execution |
+|---|---|---|
+| Project back to 128 features | $p_{to}=\sum_{k=0}^{511}c_{G,tk}q_{W_2,ok}$ | XTile |
+| Add bias | $A_{B_2,to}=p_{to}+q_{b_2,o}$ | CPU |
+| Convert to INT8 | $q_{B_2}=\mathrm{sat}_8(\rho_{39}(A_{B_2}M_{B_2})+z_{B_2})$ | XRequant mode 2 |
+| Align the projection to $2^{-16}$ | $d_{B_2}=\rho_{22}((q_{B_2}-z_{B_2})M_{B_2,Y})$ | XRequant mode 3 |
+| Add the saved residual and store INT32 | $q_Y=q_R+d_{B_2}$ | CPU |
+| Convert the block output to INT8 | $q_{\mathrm{out}}=\mathrm{sat}_8(\rho_{16-F_{\mathrm{out}}}(q_Y))$ | XRequant mode 2 with multiplier 1 |
 
 **Projection.** Compute the 512-term dot product, add the bias and preserve the INT8 projection using mode 2.
 
