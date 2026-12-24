@@ -13,11 +13,17 @@ The four archives contain byte-identical configuration headers. Both SoCs retain
 | Metric | Baseline | Modified | Change |
 | --- | ---: | ---: | ---: |
 | Total cell area (DC) | 3.844 mm² | 8.493 mm² | **+120.9%** |
+| SRAM macro area (DC) | 3.047 mm² | 3.047 mm² | 0.0% |
+| Standard-cell area (DC) | 0.798 mm² | 5.447 mm² | ≈ +582.6% |
 | Total cell area (RTLA) | 3.640 mm² | 6.989 mm² | **+92.0%** |
+| SRAM macro area (RTLA) | 3.046 mm² | 3.046 mm² | 0.0% |
+| Standard-cell area (RTLA) | 0.594 mm² | 3.943 mm² | ≈ +563.8% |
 | Estimated frequency from setup slack (DC) | 283.3 MHz | 246.5 MHz | −13.0% |
 | Estimated frequency from setup slack (RTLA) | 289.0 MHz | 274.7 MHz | −4.9% |
 | Vectorless power estimate (DC) | 407 mW | 1,610 mW | 3.96× |
 | Wally cycles, eight-block inference | 478,415,233 | 44,259,503 | **10.81× speedup at the same clock** |
+
+SRAM macro area and standard-cell area are components of total cell area. Section 3 reports each value rounded independently to 0.001 mm², so their sum may differ from the total by 0.001 mm².
 
 All four runs had negative setup slack at 1 GHz. The synthesis logs also show that both tools rejected the reset false-path constraint. Treat the timing figures as the results of these runs under the reported constraints. See [Section 7](#7-run-limitations-and-follow-up) for the constraint issue.
 
